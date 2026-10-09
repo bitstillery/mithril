@@ -1,0 +1,10 @@
+{
+    "name": "mithril-components-sandbox",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "bun ./index.html",
+        "build": "bun build ./index.html --outdir=dist --minify"
+    }
+}

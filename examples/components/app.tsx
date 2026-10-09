@@ -1,0 +1,699 @@
+import m, {MithrilComponent} from '../../src/index'
+import {
+    Alert,
+    Badge,
+    Button,
+    ButtonGroup,
+    Card,
+    Collapse,
+    Dialog,
+    FieldCheckbox,
+    FieldNumber,
+    FieldRadio,
+    FieldSegmented,
+    FieldSelect,
+    FieldSlider,
+    FieldSwitch,
+    FieldTags,
+    FieldText,
+    FieldTextarea,
+    Progress,
+    Spinner,
+    Table,
+    Tabs,
+    ThemeSwitch,
+    Toaster,
+    toast,
+} from '../../src/components'
+import {$s, accounts, sort, tags, theme, toasts} from './state'
+
+import type {Children, ComponentVnode as Vnode} from '../../src/render/vnode'
+import type {Account, Role} from './state'
+import type {Column} from '../../src/components'
+
+// ── Frame ────────────────────────────────────────────────────────────────────
+
+interface SpecimenAttrs {
+    id: string
+    title: string
+    subtitle: string
+    /** What the specimen's models hold now, by name. */
+    models?: Record<string, () => unknown>
+    code?: string
+}
+
+/** One component on show: the demo, the live model values, and how it's written. */
+class Specimen extends MithrilComponent<SpecimenAttrs> {
+    view({attrs, children}: Vnode<SpecimenAttrs>): Children {
+        return (
+            <section class='specimen' id={attrs.id}>
+                <Card title={attrs.title} subtitle={attrs.subtitle}>
+                    {children}
+                    {attrs.models && (
+                        <div class='specimen__model'>
+                            {Object.entries(attrs.models).map(([name, read]) => (
+                                <span>
+                                    {name} = <b>{JSON.stringify(read())}</b>
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                    {attrs.code && <pre class='specimen__code'>{attrs.code.trim()}</pre>}
+                </Card>
+            </section>
+        )
+    }
+}
+
+const SECTIONS: Array<[string, Array<[string, string]>]> = [
+    ['Foundations', [['theme', 'Theme & tokens']]],
+    [
+        'Fields',
+        [
+            ['text', 'Text'],
+            ['textarea', 'Textarea'],
+            ['number', 'Number'],
+            ['toggles', 'Checkbox & switch'],
+            ['choices', 'Select & radio'],
+            ['segmented', 'Segmented'],
+            ['slider', 'Slider'],
+            ['tags', 'Tags'],
+        ],
+    ],
+    [
+        'Elements',
+        [
+            ['buttons', 'Buttons'],
+            ['badges', 'Badges'],
+            ['feedback', 'Alerts & progress'],
+            ['toasts', 'Toasts'],
+            ['tabs', 'Tabs'],
+            ['collapse', 'Collapse'],
+            ['dialog', 'Dialog'],
+            ['table', 'Table'],
+            ['form', 'A whole form'],
+        ],
+    ],
+]
+
+const TOKENS = [
+    '--m-bg',
+    '--m-surface',
+    '--m-surface-raised',
+    '--m-surface-sunken',
+    '--m-border',
+    '--m-text',
+    '--m-text-dim',
+    '--m-accent',
+    '--m-accent-soft',
+    '--m-info',
+    '--m-success',
+    '--m-warning',
+    '--m-danger',
+]
+
+// ── Data ─────────────────────────────────────────────────────────────────────
+
+const ROLE_TONE = {admin: 'accent', builder: 'info', player: 'neutral'} as const
+
+const columns: Column<Account>[] = [
+    {key: 'name', label: 'Name', sortable: true, cell: (a) => <strong>{a.name}</strong>},
+    {key: 'role', label: 'Role', sortable: true, cell: (a) => <Badge tone={ROLE_TONE[a.role]}>{a.role}</Badge>},
+    {key: 'builds', label: 'Builds', align: 'end', sortable: true},
+    {
+        key: 'active',
+        label: 'Status',
+        cell: (a) => (
+            <Badge dot tone={a.active ? 'success' : 'neutral'}>
+                {a.active ? 'Active' : 'Disabled'}
+            </Badge>
+        ),
+    },
+]
+
+function sortedAccounts(): Account[] {
+    const by = sort.value
+    if (!by) return accounts
+    const key = by.key as keyof Account
+    const sign = by.dir === 'asc' ? 1 : -1
+    return accounts.toSorted((a, b) => (a[key] > b[key] ? sign : a[key] < b[key] ? -sign : 0))
+}
+
+const requiredEmail = (value: string) =>
+    !value
+        ? 'An email address is required'
+        : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)
+          ? null
+          : 'That doesn’t look like an email address'
+
+// ── App ──────────────────────────────────────────────────────────────────────
+
+export const App = {
+    view() {
+        return (
+            <div class='sandbox'>
+                <aside class='sandbox__nav'>
+                    <div class='sandbox__brand'>Components</div>
+                    <nav>
+                        {SECTIONS.map(([group, items]) => [
+                            <div class='sandbox__group'>{group}</div>,
+                            items.map(([id, label]) => <a href={`#${id}`}>{label}</a>),
+                        ])}
+                    </nav>
+                </aside>
+
+                <main class='sandbox__main'>
+                    <header class='sandbox__header'>
+                        <div>
+                            <h1>Mithril components</h1>
+                            <p>
+                                Every stateful component takes a <code>model</code>: a signal it reads in its view and writes on
+                                input. Change something and watch its model line; the same signal drives every component bound to
+                                it.
+                            </p>
+                        </div>
+                        <ThemeSwitch model={theme} />
+                    </header>
+
+                    <Specimen
+                        id='theme'
+                        title='Theme & tokens'
+                        subtitle='Each colour is a light-dark() pair; data-theme pins one half, on the document or any element.'
+                        models={{theme: () => theme.value}}
+                        code={`
+:root { --m-accent: #fd6012; }             /* re-brand */
+<section data-theme="dark">…</section>    /* pin a subtree */
+applyTheme('dark')                        /* or the whole document */`}
+                    >
+                        <div class='swatches'>
+                            {TOKENS.map((token) => (
+                                <div class='swatch'>
+                                    <span style={`background: var(${token})`} />
+                                    <code>{token}</code>
+                                </div>
+                            ))}
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='text'
+                        title='FieldText'
+                        subtitle='A single-line input: text, email, password, search, url or tel, with optional affixes.'
+                        models={{name: () => $s.name, email: () => $s.email, search: () => $s.search}}
+                        code={`<FieldText model={$s.$name} label='Name' help='As it appears to others' />`}
+                    >
+                        <div class='specimen__grid'>
+                            <FieldText model={$s.$name} label='Name' help='As it appears to others' />
+                            <FieldText
+                                model={$s.$email}
+                                type='email'
+                                label='Email'
+                                required
+                                placeholder='you@example.org'
+                                validate={requiredEmail}
+                            />
+                            <FieldText
+                                model={$s.$search}
+                                type='search'
+                                label='Search'
+                                placeholder='Buildings, people…'
+                                prefix='⌕'
+                            />
+                            <FieldText model={$s.$password} type='password' label='Password' lazy help='Written on blur: lazy' />
+                            <FieldText model={$s.$name} label='Disabled' disabled />
+                            <FieldText model={$s.$name} label='With an error' error='This name is already taken' />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='textarea'
+                        title='FieldTextarea'
+                        subtitle='Multi-line text, optionally growing with its content and counting against a limit.'
+                        models={{bio: () => $s.bio}}
+                        code={`<FieldTextarea model={$s.$bio} label='Bio' autosize maxlength={160} />`}
+                    >
+                        <div class='specimen__grid'>
+                            <FieldTextarea model={$s.$bio} label='Bio' autosize maxlength={160} />
+                            <FieldTextarea model={$s.$notes} label='Notes' rows={4} placeholder='Anything else?' />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='number'
+                        title='FieldNumber'
+                        subtitle='A number or null; the steppers and arrow keys clamp to min and max.'
+                        models={{quantity: () => $s.quantity, price: () => $s.price}}
+                        code={`<FieldNumber model={$s.$quantity} label='Quantity' min={0} max={10} />`}
+                    >
+                        <div class='specimen__grid'>
+                            <FieldNumber model={$s.$quantity} label='Quantity' min={0} max={10} help='0 to 10' />
+                            <FieldNumber model={$s.$price} label='Price' step={0.5} min={0} unit='€' plain />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='toggles'
+                        title='FieldCheckbox & FieldSwitch'
+                        subtitle='A checkbox selects; a switch applies a setting at once.'
+                        models={{
+                            newsletter: () => $s.newsletter,
+                            terms: () => $s.terms,
+                            notifications: () => $s.notifications,
+                            autosave: () => $s.autosave,
+                        }}
+                        code={`<FieldSwitch model={$s.$notifications} label='Notifications' />`}
+                    >
+                        <div class='specimen__grid'>
+                            <div class='specimen__stack'>
+                                <FieldCheckbox model={$s.$newsletter} label='Send me the newsletter' />
+                                <FieldCheckbox
+                                    model={$s.$terms}
+                                    label='I accept the terms'
+                                    required
+                                    validate={(v) => (v ? null : 'Required to continue')}
+                                />
+                                <FieldCheckbox model={$s.$terms} label='Partly selected' indeterminate />
+                            </div>
+                            <div class='specimen__stack'>
+                                <FieldSwitch model={$s.$notifications} label='Notifications' help='Pushed to this device' />
+                                <FieldSwitch model={$s.$autosave} label='Autosave' />
+                                <FieldSwitch model={$s.$autosave} label='Disabled' disabled />
+                            </div>
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='choices'
+                        title='FieldSelect & FieldRadio'
+                        subtitle='One of several. Options are plain values or {value, label}, and values can be any type.'
+                        models={{role: () => $s.role, city: () => $s.city, plan: () => $s.plan}}
+                        code={`<FieldSelect model={$s.$city} label='City' placeholder='Choose…' options={['Groningen', 'Utrecht']} />`}
+                    >
+                        <div class='specimen__grid'>
+                            <FieldSelect
+                                model={$s.$city}
+                                label='City'
+                                placeholder='Choose a city…'
+                                options={['Amsterdam', 'Groningen', 'Rotterdam', 'Utrecht']}
+                            />
+                            <FieldSelect
+                                model={$s.$plan}
+                                label='Plan'
+                                options={[
+                                    {value: 'monthly', label: 'Monthly — €5'},
+                                    {value: 'yearly', label: 'Yearly — €50'},
+                                    {value: 'lifetime', label: 'Lifetime', disabled: true},
+                                ]}
+                            />
+                            <FieldRadio<Role>
+                                model={$s.$role}
+                                label='Role'
+                                options={[
+                                    {value: 'admin', label: 'Admin'},
+                                    {value: 'builder', label: 'Builder'},
+                                    {value: 'player', label: 'Player'},
+                                ]}
+                            />
+                            <FieldRadio<Role> model={$s.$role} label='Inline' inline options={['admin', 'builder', 'player']} />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='segmented'
+                        title='FieldSegmented'
+                        subtitle='A radio group drawn as one control, for a handful of short choices.'
+                        models={{view: () => $s.view, size: () => $s.size}}
+                        code={`<FieldSegmented model={$s.$view} options={[{value: 'map', label: 'Map'}, …]} />`}
+                    >
+                        <div class='specimen__stack'>
+                            <FieldSegmented
+                                model={$s.$view}
+                                label='View'
+                                options={[
+                                    {value: 'map', label: 'Map'},
+                                    {value: 'list', label: 'List'},
+                                    {value: 'grid', label: 'Grid'},
+                                ]}
+                            />
+                            <FieldSegmented model={$s.$size} size='sm' options={['sm', 'md', 'lg']} />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='slider'
+                        title='FieldSlider'
+                        subtitle='A range, with its value beside it, formatted as you like.'
+                        models={{volume: () => $s.volume, opacity: () => $s.opacity}}
+                        code={`<FieldSlider model={$s.$opacity} min={0} max={1} step={0.05} format={(v) => \`\${Math.round(v * 100)}%\`} />`}
+                    >
+                        <div class='specimen__grid'>
+                            <FieldSlider model={$s.$volume} label='Volume' />
+                            <FieldSlider
+                                model={$s.$opacity}
+                                label='Opacity'
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                format={(v) => `${Math.round(v * 100)}%`}
+                            />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='tags'
+                        title='FieldTags'
+                        subtitle='A list of strings: Enter or a comma adds, Backspace in an empty box removes.'
+                        models={{tags: () => tags.value}}
+                        code={`const tags = signal<string[]>([])\n<FieldTags model={tags} label='Tags' suggestions={[…]} />`}
+                    >
+                        <FieldTags
+                            model={tags}
+                            label='Tags'
+                            placeholder='Add a tag'
+                            suggestions={['bevy', 'mithril', 'rust', 'signals', 'bun', 'css']}
+                            help='Suggestions come from the browser’s datalist'
+                        />
+                    </Specimen>
+
+                    <Specimen
+                        id='buttons'
+                        title='Button'
+                        subtitle='Four variants, three sizes, icons, a loading state, and groups.'
+                        code={`<Button variant='primary' onclick={save}>Save</Button>`}
+                    >
+                        <div class='specimen__stack'>
+                            <div class='specimen__row'>
+                                <Button variant='primary'>Primary</Button>
+                                <Button>Secondary</Button>
+                                <Button variant='ghost'>Ghost</Button>
+                                <Button variant='danger'>Delete</Button>
+                                <Button variant='primary' disabled>
+                                    Disabled
+                                </Button>
+                            </div>
+                            <div class='specimen__row'>
+                                <Button size='sm'>Small</Button>
+                                <Button size='md'>Medium</Button>
+                                <Button size='lg' variant='primary'>
+                                    Large
+                                </Button>
+                                <Button variant='primary' loading>
+                                    Saving
+                                </Button>
+                                <Button icon='+'>With icon</Button>
+                                <Button iconOnly icon='⚙' aria-label='Settings' title='Settings' />
+                                <Button href='#buttons' variant='ghost'>
+                                    A link
+                                </Button>
+                            </div>
+                            <div class='specimen__row'>
+                                <ButtonGroup attached>
+                                    <Button>Day</Button>
+                                    <Button>Week</Button>
+                                    <Button>Month</Button>
+                                </ButtonGroup>
+                                <ButtonGroup>
+                                    <Button variant='ghost'>Cancel</Button>
+                                    <Button variant='primary'>Continue</Button>
+                                </ButtonGroup>
+                            </div>
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='badges'
+                        title='Badge & Spinner'
+                        subtitle='Small status labels in the shared tone vocabulary.'
+                        code={`<Badge tone='success' dot>Online</Badge>`}
+                    >
+                        <div class='specimen__row'>
+                            <Badge>Neutral</Badge>
+                            <Badge tone='accent'>Accent</Badge>
+                            <Badge tone='info'>Info</Badge>
+                            <Badge tone='success' dot>
+                                Online
+                            </Badge>
+                            <Badge tone='warning'>Pending</Badge>
+                            <Badge tone='danger' dot>
+                                Failed
+                            </Badge>
+                            <Spinner size='sm' />
+                            <Spinner />
+                            <Spinner size='lg' />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='feedback'
+                        title='Alert & Progress'
+                        subtitle='Inline messages, and progress that is either known or not.'
+                        models={{upload: () => $s.upload}}
+                        code={`<Progress value={$s.$upload} label='Uploading' showValue />`}
+                    >
+                        <div class='specimen__stack'>
+                            <Alert tone='info' title='Heads up'>
+                                The pipeline runs nightly; changes appear the next morning.
+                            </Alert>
+                            <Alert tone='success'>Saved. Everyone on the server sees it now.</Alert>
+                            <Alert tone='warning' title='Unverified'>
+                                This address has not been confirmed yet.
+                            </Alert>
+                            <Alert tone='danger' title='Could not save' ondismiss={() => {}}>
+                                The server refused the change: you don’t own this building.
+                            </Alert>
+                            <Progress value={$s.$upload} label='Uploading model.glb' showValue />
+                            <FieldSlider model={$s.$upload} label='Drive the bar' />
+                            <Progress label='Waiting for the server' tone='info' />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='toasts'
+                        title='Toaster'
+                        subtitle='Transient messages: toast(model, {…}) adds one, and it removes itself.'
+                        models={{toasts: () => toasts.value.length}}
+                        code={`const toasts = signal<Toast[]>([])\n<Toaster model={toasts} />\ntoast(toasts, {tone: 'success', message: 'Saved'})`}
+                    >
+                        <div class='specimen__row'>
+                            {(['info', 'success', 'warning', 'danger'] as const).map((tone) => (
+                                <Button
+                                    onclick={() =>
+                                        toast(toasts, {
+                                            tone,
+                                            title: tone[0]!.toUpperCase() + tone.slice(1),
+                                            message: `A ${tone} toast, gone in five seconds.`,
+                                        })
+                                    }
+                                >
+                                    {tone}
+                                </Button>
+                            ))}
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='tabs'
+                        title='Tabs'
+                        subtitle='The model is the active key. Arrow keys, Home and End move between tabs.'
+                        models={{tab: () => $s.tab, pillTab: () => $s.pillTab}}
+                        code={`<Tabs model={$s.$tab} tabs={[{key: 'overview', label: 'Overview', content: () => …}]} />`}
+                    >
+                        <div class='specimen__stack'>
+                            <Tabs
+                                model={$s.$tab}
+                                tabs={[
+                                    {
+                                        key: 'overview',
+                                        label: 'Overview',
+                                        content: () => <p>Who you are and what you’ve built.</p>,
+                                    },
+                                    {
+                                        key: 'builds',
+                                        label: 'Builds',
+                                        badge: 12,
+                                        content: () => <p>Twelve buildings, three in progress.</p>,
+                                    },
+                                    {
+                                        key: 'settings',
+                                        label: 'Settings',
+                                        content: () => <p>Notifications, privacy and your account.</p>,
+                                    },
+                                    {key: 'billing', label: 'Billing', disabled: true},
+                                ]}
+                            />
+                            <Tabs
+                                model={$s.$pillTab}
+                                variant='pill'
+                                tabs={[
+                                    {key: 'all', label: 'All'},
+                                    {key: 'mine', label: 'Mine', badge: 3},
+                                    {key: 'shared', label: 'Shared'},
+                                ]}
+                            />
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='collapse'
+                        title='Collapse'
+                        subtitle='A section whose open state is a model, so the app can open it from anywhere.'
+                        models={{advanced: () => $s.advanced, faq: () => $s.faq}}
+                        code={`<Collapse model={$s.$advanced} title='Advanced'>…</Collapse>`}
+                    >
+                        <Collapse
+                            model={$s.$advanced}
+                            title='Advanced settings'
+                            actions={<Badge tone='warning'>Experimental</Badge>}
+                        >
+                            <div class='specimen__stack'>
+                                <FieldSwitch model={$s.$autosave} label='Autosave' />
+                                <FieldNumber model={$s.$quantity} label='Retries' min={0} max={10} />
+                            </div>
+                        </Collapse>
+                        <Collapse model={$s.$faq} title='Why a model and not the DOM’s open state?'>
+                            Because then the app can open it — a link, a keyboard shortcut, a validation error that points into it
+                            — by writing one signal.
+                        </Collapse>
+                        <div class='specimen__row' style='margin-top: 12px'>
+                            <Button
+                                size='sm'
+                                onclick={() => {
+                                    $s.advanced = !$s.advanced
+                                }}
+                            >
+                                Toggle from outside
+                            </Button>
+                        </div>
+                    </Specimen>
+
+                    <Specimen
+                        id='dialog'
+                        title='Dialog'
+                        subtitle='A native modal dialog; Escape, the backdrop and ✕ write false to the model. A sheet on phones.'
+                        models={{dialog: () => $s.dialog, confirm: () => $s.confirm}}
+                        code={`<Dialog model={$s.$dialog} title='Edit profile' footer={…}>…</Dialog>`}
+                    >
+                        <div class='specimen__row'>
+                            <Button
+                                variant='primary'
+                                onclick={() => {
+                                    $s.dialog = true
+                                }}
+                            >
+                                Edit profile
+                            </Button>
+                            <Button
+                                variant='danger'
+                                onclick={() => {
+                                    $s.confirm = true
+                                }}
+                            >
+                                Delete account…
+                            </Button>
+                        </div>
+                        <Dialog
+                            model={$s.$dialog}
+                            title='Edit profile'
+                            footer={[
+                                <Button
+                                    variant='ghost'
+                                    onclick={() => {
+                                        $s.dialog = false
+                                    }}
+                                >
+                                    Cancel
+                                </Button>,
+                                <Button
+                                    variant='primary'
+                                    onclick={() => {
+                                        $s.dialog = false
+                                        toast(toasts, {tone: 'success', message: 'Profile saved'})
+                                    }}
+                                >
+                                    Save
+                                </Button>,
+                            ]}
+                        >
+                            <div class='specimen__stack'>
+                                <FieldText model={$s.$name} label='Name' />
+                                <FieldTextarea model={$s.$bio} label='Bio' autosize maxlength={160} />
+                                <FieldSegmented model={$s.$view} label='Default view' options={['map', 'list', 'grid']} />
+                            </div>
+                        </Dialog>
+                        <Dialog
+                            model={$s.$confirm}
+                            size='sm'
+                            modal
+                            title='Delete account?'
+                            footer={[
+                                <Button
+                                    variant='ghost'
+                                    onclick={() => {
+                                        $s.confirm = false
+                                    }}
+                                >
+                                    Keep it
+                                </Button>,
+                                <Button
+                                    variant='danger'
+                                    onclick={() => {
+                                        $s.confirm = false
+                                        toast(toasts, {tone: 'danger', title: 'Not really', message: 'This is a sandbox.'})
+                                    }}
+                                >
+                                    Delete
+                                </Button>,
+                            ]}
+                        >
+                            Your buildings stay; they become the server’s. This can’t be undone. (A <code>modal</code> dialog:
+                            Escape and the backdrop don’t close it.)
+                        </Dialog>
+                    </Specimen>
+
+                    <Specimen
+                        id='table'
+                        title='Table'
+                        subtitle='Columns and rows; the sort is a model the app sorts by.'
+                        models={{sort: () => sort.value}}
+                        code={`<Table columns={columns} rows={sorted()} rowKey={(a) => a.id} sort={sort} />`}
+                    >
+                        <Table<Account> columns={columns} rows={sortedAccounts()} rowKey={(a) => a.id} sort={sort} />
+                    </Specimen>
+
+                    <Specimen
+                        id='form'
+                        title='A whole form'
+                        subtitle='The same components composed, inside a card with a footer. Pinned dark, whatever the page is.'
+                    >
+                        <div data-theme='dark' style='padding: 16px; background: var(--m-bg); border-radius: 12px'>
+                            <Card
+                                title='Create account'
+                                subtitle='Players can build once an admin approves them.'
+                                actions={<Badge tone='accent'>New</Badge>}
+                                footer={[
+                                    <Button variant='ghost'>Cancel</Button>,
+                                    <Button variant='primary' disabled={!$s.terms}>
+                                        Create
+                                    </Button>,
+                                ]}
+                            >
+                                <div class='specimen__grid'>
+                                    <FieldText model={$s.$name} label='Name' required />
+                                    <FieldText model={$s.$email} type='email' label='Email' required validate={requiredEmail} />
+                                    <FieldSelect<Role> model={$s.$role} label='Role' options={['admin', 'builder', 'player']} />
+                                    <FieldTags model={tags} label='Interests' placeholder='Add…' />
+                                </div>
+                                <div class='specimen__stack' style='margin-top: 16px'>
+                                    <FieldSwitch model={$s.$newsletter} label='Send me updates' />
+                                    <FieldCheckbox model={$s.$terms} label='I accept the terms' />
+                                </div>
+                            </Card>
+                        </div>
+                    </Specimen>
+                </main>
+
+                <Toaster model={toasts} />
+            </div>
+        )
+    },
+}

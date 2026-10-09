@@ -1,0 +1,236 @@
+import {describe, test, expect, beforeEach} from 'bun:test'
+
+import m, {signal, state} from '../../src/index'
+import {
+    Badge,
+    Collapse,
+    FieldCheckbox,
+    FieldNumber,
+    FieldRadio,
+    FieldSelect,
+    FieldTags,
+    FieldText,
+    Tabs,
+    dismissToast,
+    normalizeOptions,
+    toast,
+} from '../../src/components'
+import domMock from '../helpers/dom_mock'
+
+import type {Toast} from '../../src/components'
+
+let $window: any
+let root: any
+
+beforeEach(() => {
+    $window = domMock()
+    root = $window.document.createElement('div')
+    ;(globalThis as any).window = $window
+})
+
+/** Depth-first search for the first element matching a predicate. */
+function find(node: any, match: (el: any) => boolean): any {
+    if (node.nodeType === 1 && match(node)) return node
+    for (const child of node.childNodes ?? []) {
+        const hit = find(child, match)
+        if (hit) return hit
+    }
+    return null
+}
+
+function findAll(node: any, match: (el: any) => boolean, out: any[] = []): any[] {
+    if (node.nodeType === 1 && match(node)) out.push(node)
+    for (const child of node.childNodes ?? []) findAll(child, match, out)
+    return out
+}
+
+const byClass = (name: string) => (el: any) => (el.className ?? '').split(' ').includes(name)
+const byTag = (tag: string) => (el: any) => el.nodeName === tag.toUpperCase()
+
+function fire(el: any, type: string): void {
+    const event = $window.document.createEvent('HTMLEvents')
+    event.initEvent(type, true, true)
+    el.dispatchEvent(event)
+}
+
+/** A redraw outside a connected document falls back to a full one, which runs on the scheduler. */
+async function settle(): Promise<void> {
+    await m.nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 40))
+}
+
+function text(node: any): string {
+    if (node.nodeType === 3) return node.nodeValue
+    return (node.childNodes ?? []).map(text).join('')
+}
+
+describe('field model binding', () => {
+    test('FieldText shows the model and writes input back to it', async () => {
+        const $s = state({name: 'Ada'})
+        m.mount(root, {view: () => m(FieldText, {model: $s.$name, label: 'Name'})})
+        const input = find(root, byTag('input'))
+        expect(input.value).toBe('Ada')
+
+        input.value = 'Grace'
+        fire(input, 'input')
+        expect($s.name).toBe('Grace')
+
+        $s.name = 'Alan'
+        await settle()
+        expect(find(root, byTag('input')).value).toBe('Alan')
+    })
+
+    test('a write through one field redraws another bound to the same signal', async () => {
+        const name = signal('Ada')
+        m.mount(root, {view: () => m('div', m(FieldText, {model: name}), m(Badge, name.value))})
+        const input = find(root, byTag('input'))
+        input.value = 'Grace'
+        fire(input, 'input')
+        await settle()
+        expect(text(find(root, byClass('m-badge')))).toBe('Grace')
+    })
+
+    test('the label points at the control, and onchange sees the new value', () => {
+        const seen: string[] = []
+        const model = signal('')
+        m.mount(root, {view: () => m(FieldText, {model, label: 'Email', onchange: (v: string) => seen.push(v)})})
+        const label = find(root, byTag('label'))
+        const input = find(root, byTag('input'))
+        expect(label.getAttribute('for')).toBe(input.getAttribute('id'))
+        input.value = 'a@b.c'
+        fire(input, 'input')
+        expect(seen).toEqual(['a@b.c'])
+    })
+
+    test('validation shows only once the field was touched', async () => {
+        const model = signal('')
+        const validate = (v: string) => (v ? null : 'Required')
+        m.mount(root, {view: () => m(FieldText, {model, validate})})
+        expect(find(root, byClass('m-field__note'))).toBe(null)
+
+        const input = find(root, byTag('input'))
+        fire(input, 'blur')
+        await settle()
+        expect(text(find(root, byClass('m-field__note')))).toBe('Required')
+        expect(find(root, byTag('input')).getAttribute('aria-invalid')).toBe('true')
+    })
+
+    test('an explicit error is shown at once and overrides the help', () => {
+        m.mount(root, {view: () => m(FieldText, {model: signal(''), help: 'Help', error: 'Taken'})})
+        expect(text(find(root, byClass('m-field__note')))).toBe('Taken')
+    })
+
+    test('FieldCheckbox writes checked', () => {
+        const model = signal(false)
+        m.mount(root, {view: () => m(FieldCheckbox, {model, label: 'Terms'})})
+        const box = find(root, byTag('input'))
+        box.checked = true
+        fire(box, 'change')
+        expect(model.value).toBe(true)
+    })
+
+    test('FieldNumber writes a number, null for an empty box, and clamps its steppers', () => {
+        const model = signal<number | null>(9)
+        m.mount(root, {view: () => m(FieldNumber, {model, min: 0, max: 10})})
+        const input = find(root, byTag('input'))
+        input.value = ''
+        fire(input, 'input')
+        expect(model.value).toBe(null)
+
+        model.value = 9
+        m.redraw.sync()
+        const [, increase] = findAll(root, byClass('m-input__step'))
+        fire(increase, 'click')
+        fire(increase, 'click')
+        expect(model.value).toBe(10)
+    })
+
+    test('FieldSelect writes the option value, of any type', () => {
+        const model = signal<number | null>(null)
+        m.mount(root, {
+            view: () =>
+                m(FieldSelect<number>, {
+                    model,
+                    placeholder: 'Pick',
+                    options: [
+                        {value: 10, label: 'Ten'},
+                        {value: 20, label: 'Twenty'},
+                    ],
+                }),
+        })
+        const select = find(root, byTag('select'))
+        select.selectedIndex = 2
+        fire(select, 'change')
+        expect(model.value).toBe(20)
+        select.selectedIndex = 0
+        fire(select, 'change')
+        expect(model.value).toBe(null)
+    })
+
+    test('FieldRadio checks the radio matching the model and writes the one changed', () => {
+        const model = signal('b')
+        m.mount(root, {view: () => m(FieldRadio<string>, {model, options: ['a', 'b', 'c']})})
+        const radios = findAll(root, byTag('input'))
+        expect(radios.map((r: any) => r.checked)).toEqual([false, true, false])
+        fire(radios[2], 'change')
+        expect(model.value).toBe('c')
+    })
+
+    test('FieldTags writes a new array, so the model notifies', () => {
+        const model = signal(['a'])
+        const before = model.value
+        m.mount(root, {view: () => m(FieldTags, {model})})
+        fire(find(root, byClass('m-tag__remove')), 'click')
+        expect(model.value).toEqual([])
+        expect(model.value).not.toBe(before)
+    })
+})
+
+describe('element models', () => {
+    test('Tabs selects by writing the model and renders only the active panel', async () => {
+        const model = signal<'a' | 'b'>('a')
+        m.mount(root, {
+            view: () =>
+                m(Tabs<'a' | 'b'>, {
+                    model,
+                    tabs: [
+                        {key: 'a', label: 'A', content: () => 'panel a'},
+                        {key: 'b', label: 'B', content: () => 'panel b'},
+                    ],
+                }),
+        })
+        expect(text(find(root, byClass('m-tabs__panel')))).toBe('panel a')
+        const [, b] = findAll(root, byClass('m-tabs__tab'))
+        fire(b, 'click')
+        expect(model.value).toBe('b')
+        await settle()
+        expect(text(find(root, byClass('m-tabs__panel')))).toBe('panel b')
+    })
+
+    test('Collapse renders its body only while the model is true', async () => {
+        const model = signal(false)
+        m.mount(root, {view: () => m(Collapse, {model, title: 'More'}, 'body')})
+        expect(find(root, byClass('m-collapse__body'))).toBe(null)
+        fire(find(root, byClass('m-collapse__toggle')), 'click')
+        expect(model.value).toBe(true)
+        await settle()
+        expect(text(find(root, byClass('m-collapse__body')))).toBe('body')
+    })
+
+    test('toast adds to the model and dismissToast removes it', () => {
+        const model = signal<Toast[]>([])
+        const id = toast(model, {message: 'Saved', timeout: 0})
+        expect(model.value.map((t) => t.id)).toEqual([id])
+        dismissToast(model, id)
+        expect(model.value).toEqual([])
+    })
+})
+
+describe('normalizeOptions', () => {
+    test('takes plain values and {value, label} pairs', () => {
+        expect(normalizeOptions([1, {value: 2, label: 'Two', disabled: true}])).toEqual([
+            {value: 1, label: '1', disabled: false},
+            {value: 2, label: 'Two', disabled: true},
+        ])
+    })
+})

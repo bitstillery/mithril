@@ -1,0 +1,52 @@
+/*
+ * An optional page baseline: the document's font, colours and box model from the tokens. Leave it out to
+ * drop the components into a page styled some other way; they don't depend on it.
+ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--m-bg);
+    color: var(--m-text);
+    font-family: var(--m-font);
+    font-size: var(--m-font-size);
+    line-height: var(--m-line-height);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    color: var(--m-text-strong);
+    line-height: 1.25;
+    margin: 0 0 var(--m-space-3);
+}
+
+a {
+    color: var(--m-accent-text);
+}
+
+code,
+kbd,
+pre {
+    font-family: var(--m-font-mono);
+    font-size: 0.92em;
+}
+
+:focus-visible {
+    outline: 2px solid var(--m-accent);
+    outline-offset: 2px;
+}
+
+::selection {
+    background: var(--m-accent-soft);
+}

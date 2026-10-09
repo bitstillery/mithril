@@ -36,7 +36,13 @@
         "./ssr-context": {
             "import": "./src/ssr/context.ts",
             "default": "./src/ssr/context.ts"
-        }
+        },
+        "./components": {
+            "import": "./src/components/index.ts",
+            "default": "./src/components/index.ts"
+        },
+        "./components.css": "./src/components/components.css",
+        "./components/base.css": "./src/components/css/base.css"
     },
     "publishConfig": {
         "access": "public"
@@ -47,7 +53,7 @@
         "lint:ts-format": "oxfmt",
         "lint:ts-syntax": "oxlint -c .oxlintrc.json",
         "lint:ts-types": "tsc --noEmit",
-        "lint:examples": "tsc --noEmit -p examples/ssr && tsc --noEmit -p examples/state",
+        "lint:examples": "tsc --noEmit -p examples/ssr && tsc --noEmit -p examples/state && tsc --noEmit -p examples/components",
         "test": "bun test",
         "bench": "NODE_ENV=production bun run bench/index.ts",
         "bench:hyperscript": "NODE_ENV=production bun run bench/index.ts hyperscript",

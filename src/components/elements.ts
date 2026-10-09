@@ -1,0 +1,611 @@
+import m, {MithrilComponent} from '../index'
+import {cx, uid} from './core'
+
+import type {Children, ComponentVnode as Vnode} from '../render/vnode'
+import type {BaseAttrs, Model} from './core'
+
+/*
+ * Everything that isn't a form field. The ones holding state the app cares about — which tab, whether
+ * the dialog is open — take it as `model`, exactly as a field does, so an app can open a dialog or
+ * switch a tab by writing a signal. The rest are presentational and take no model.
+ */
+
+export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info'
+export type Size = 'sm' | 'md' | 'lg'
+
+// ── Button ───────────────────────────────────────────────────────────────────
+
+export interface ButtonAttrs extends BaseAttrs {
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | undefined
+    size?: Size | undefined
+    type?: 'button' | 'submit' | 'reset' | undefined
+    /** Shows a spinner and blocks clicks, keeping the button's width. */
+    loading?: boolean | undefined
+    /** Renders an `<a>` instead. */
+    href?: string | undefined
+    icon?: Children
+    /** Square, for a button that is only an icon; give it a `title` or `aria-label`. */
+    iconOnly?: boolean | undefined
+    title?: string | undefined
+    'aria-label'?: string | undefined
+    onclick?: ((event: MouseEvent) => unknown) | undefined
+}
+
+export class Button extends MithrilComponent<ButtonAttrs> {
+    view({attrs, children}: Vnode<ButtonAttrs>): Children {
+        const busy = !!attrs.loading
+        return m(
+            attrs.href ? 'a' : 'button',
+            {
+                class: cx('m-button', attrs.class),
+                id: attrs.id,
+                href: attrs.href,
+                type: attrs.href ? undefined : (attrs.type ?? 'button'),
+                disabled: attrs.href ? undefined : attrs.disabled || busy,
+                'aria-disabled': attrs.href && attrs.disabled ? 'true' : undefined,
+                'aria-busy': busy ? 'true' : undefined,
+                'aria-label': attrs['aria-label'],
+                title: attrs.title,
+                'data-variant': attrs.variant ?? 'secondary',
+                'data-size': attrs.size ?? 'md',
+                'data-icon-only': attrs.iconOnly ? '' : undefined,
+                onclick: attrs.onclick,
+            },
+            busy ? m('span.m-spinner', {'data-size': 'sm', 'aria-hidden': 'true'}) : attrs.icon,
+            attrs.iconOnly ? null : children,
+        )
+    }
+}
+
+/** Buttons side by side; `attached` joins them into one bar. */
+export class ButtonGroup extends MithrilComponent<{attached?: boolean; class?: string}> {
+    view({attrs, children}: Vnode<{attached?: boolean; class?: string}>): Children {
+        return m(
+            'div',
+            {class: cx('m-button-group', attrs.class), role: 'group', 'data-attached': attrs.attached ? '' : undefined},
+            children,
+        )
+    }
+}
+
+// ── Badge, spinner, progress ─────────────────────────────────────────────────
+
+export interface BadgeAttrs {
+    tone?: Tone | undefined
+    /** A dot before the text, for a status. */
+    dot?: boolean | undefined
+    class?: string | undefined
+}
+
+export class Badge extends MithrilComponent<BadgeAttrs> {
+    view({attrs, children}: Vnode<BadgeAttrs>): Children {
+        return m(
+            'span',
+            {class: cx('m-badge', attrs.class), 'data-tone': attrs.tone ?? 'neutral'},
+            attrs.dot ? m('span.m-badge__dot', {'aria-hidden': 'true'}) : null,
+            children,
+        )
+    }
+}
+
+export class Spinner extends MithrilComponent<{size?: Size; label?: string}> {
+    view({attrs}: Vnode<{size?: Size; label?: string}>): Children {
+        return m('span.m-spinner', {role: 'status', 'aria-label': attrs.label ?? 'Loading', 'data-size': attrs.size ?? 'md'})
+    }
+}
+
+export interface ProgressAttrs {
+    /** 0…max; leave it out for an indeterminate bar. A model is read the same as a plain number. */
+    value?: number | Model<number> | null | undefined
+    max?: number | undefined
+    tone?: Tone | undefined
+    label?: Children
+    /** Show the percentage beside the label. */
+    showValue?: boolean | undefined
+}
+
+export class Progress extends MithrilComponent<ProgressAttrs> {
+    view({attrs}: Vnode<ProgressAttrs>): Children {
+        const raw = attrs.value
+        const value = raw != null && typeof raw === 'object' ? raw.value : raw
+        const max = attrs.max ?? 100
+        const percent = value == null ? null : Math.round((Math.min(max, Math.max(0, value)) / max) * 100)
+        return m('div.m-progress', {'data-tone': attrs.tone ?? 'accent'}, [
+            attrs.label != null || attrs.showValue
+                ? m('div.m-progress__head', [
+                      m('span', attrs.label),
+                      attrs.showValue && percent != null ? m('span.m-progress__value', `${percent}%`) : null,
+                  ])
+                : null,
+            m(
+                'div.m-progress__track',
+                {
+                    role: 'progressbar',
+                    'aria-valuemin': 0,
+                    'aria-valuemax': max,
+                    'aria-valuenow': value ?? undefined,
+                    'data-indeterminate': percent == null ? '' : undefined,
+                },
+                m('div.m-progress__bar', {style: percent == null ? undefined : `width: ${percent}%`}),
+            ),
+        ])
+    }
+}
+
+// ── Alert ────────────────────────────────────────────────────────────────────
+
+export interface AlertAttrs {
+    tone?: Exclude<Tone, 'neutral' | 'accent'> | undefined
+    title?: Children
+    /** Shows a close button; the alert is the app's to remove. */
+    ondismiss?: (() => void) | undefined
+    class?: string | undefined
+}
+
+const TONE_GLYPH = {info: 'i', success: '✓', warning: '!', danger: '!'} as const
+
+export class Alert extends MithrilComponent<AlertAttrs> {
+    view({attrs, children}: Vnode<AlertAttrs>): Children {
+        const tone = attrs.tone ?? 'info'
+        return m('div', {class: cx('m-alert', attrs.class), role: tone === 'danger' ? 'alert' : 'status', 'data-tone': tone}, [
+            m('span.m-alert__icon', {'aria-hidden': 'true'}, TONE_GLYPH[tone]),
+            m('div.m-alert__body', [attrs.title == null ? null : m('div.m-alert__title', attrs.title), children]),
+            attrs.ondismiss ? m(CloseButton, {onclick: attrs.ondismiss}) : null,
+        ])
+    }
+}
+
+/** The ✕ every dismissable thing uses: drawn in CSS, so it never depends on a font having the glyph. */
+export class CloseButton extends MithrilComponent<{onclick: () => void; label?: string}> {
+    view({attrs}: Vnode<{onclick: () => void; label?: string}>): Children {
+        return m('button.m-close', {type: 'button', 'aria-label': attrs.label ?? 'Close', onclick: attrs.onclick})
+    }
+}
+
+// ── Card ─────────────────────────────────────────────────────────────────────
+
+export interface CardAttrs {
+    title?: Children
+    subtitle?: Children
+    /** Right of the title: a button, a badge. */
+    actions?: Children
+    footer?: Children
+    /** Drop the body padding, for a table or a list that runs edge to edge. */
+    flush?: boolean | undefined
+    class?: string | undefined
+}
+
+export class Card extends MithrilComponent<CardAttrs> {
+    view({attrs, children}: Vnode<CardAttrs>): Children {
+        const head =
+            attrs.title != null || attrs.actions != null
+                ? m('header.m-card__head', [
+                      m('div', [
+                          attrs.title == null ? null : m('h3.m-card__title', attrs.title),
+                          attrs.subtitle == null ? null : m('p.m-card__subtitle', attrs.subtitle),
+                      ]),
+                      attrs.actions == null ? null : m('div.m-card__actions', attrs.actions),
+                  ])
+                : null
+        return m('section', {class: cx('m-card', attrs.class)}, [
+            head,
+            m('div.m-card__body', {'data-flush': attrs.flush ? '' : undefined}, children),
+            attrs.footer == null ? null : m('footer.m-card__foot', attrs.footer),
+        ])
+    }
+}
+
+// ── Table ────────────────────────────────────────────────────────────────────
+
+export interface Column<R> {
+    key: string
+    label: Children
+    /** The cell; defaults to `row[key]`. */
+    cell?: ((row: R) => Children) | undefined
+    align?: 'start' | 'end' | 'center' | undefined
+    /** Sort by this column when its header is pressed; needs `sort` on the table. */
+    sortable?: boolean | undefined
+}
+
+export interface TableSort {
+    key: string
+    dir: 'asc' | 'desc'
+}
+
+export interface TableAttrs<R> {
+    columns: ReadonlyArray<Column<R>>
+    rows: readonly R[]
+    /** A stable key per row. */
+    rowKey: (row: R) => string | number
+    /** Which column the rows are sorted by. The table only draws it: sorting `rows` is the app's. */
+    sort?: Model<TableSort | null> | undefined
+    empty?: Children
+    onrowclick?: ((row: R) => void) | undefined
+    class?: string | undefined
+}
+
+export class Table<R> extends MithrilComponent<TableAttrs<R>> {
+    view({attrs}: Vnode<TableAttrs<R>>): Children {
+        const sort = attrs.sort?.value ?? null
+        const header = (column: Column<R>) => {
+            if (!column.sortable || !attrs.sort) return column.label
+            const active = sort?.key === column.key
+            return m(
+                'button.m-table__sort',
+                {
+                    type: 'button',
+                    'data-dir': active ? sort.dir : undefined,
+                    onclick: () => {
+                        attrs.sort!.value = {key: column.key, dir: active && sort.dir === 'asc' ? 'desc' : 'asc'}
+                    },
+                },
+                column.label,
+            )
+        }
+        return m('div', {class: cx('m-table-wrap', attrs.class)}, [
+            m('table.m-table', {'data-clickable': attrs.onrowclick ? '' : undefined}, [
+                m(
+                    'thead',
+                    m(
+                        'tr',
+                        attrs.columns.map((column) =>
+                            m(
+                                'th',
+                                {
+                                    key: column.key,
+                                    'data-align': column.align,
+                                    'aria-sort':
+                                        sort?.key === column.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined,
+                                },
+                                header(column),
+                            ),
+                        ),
+                    ),
+                ),
+                m(
+                    'tbody',
+                    attrs.rows.length === 0
+                        ? m('tr', m('td.m-table__empty', {colspan: attrs.columns.length}, attrs.empty ?? 'Nothing here yet'))
+                        : attrs.rows.map((row) =>
+                              m(
+                                  'tr',
+                                  {
+                                      key: attrs.rowKey(row),
+                                      onclick: attrs.onrowclick ? () => attrs.onrowclick!(row) : undefined,
+                                  },
+                                  attrs.columns.map((column) =>
+                                      m(
+                                          'td',
+                                          {key: column.key, 'data-align': column.align},
+                                          column.cell
+                                              ? column.cell(row)
+                                              : String((row as Record<string, unknown>)[column.key] ?? ''),
+                                      ),
+                                  ),
+                              ),
+                          ),
+                ),
+            ]),
+        ])
+    }
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+
+export interface TabItem<K extends string> {
+    key: K
+    label: Children
+    /** A count or a dot after the label. */
+    badge?: Children
+    disabled?: boolean | undefined
+    /** The panel; leave every `content` out to render only the tab bar and draw the panel yourself. */
+    content?: (() => Children) | undefined
+}
+
+export interface TabsAttrs<K extends string> {
+    model: Model<K>
+    tabs: ReadonlyArray<TabItem<K>>
+    variant?: 'line' | 'pill' | undefined
+    class?: string | undefined
+}
+
+/** A WAI-ARIA tab list: arrow keys, Home and End move between the tabs and select as they go. */
+export class Tabs<K extends string> extends MithrilComponent<TabsAttrs<K>> {
+    private id = ''
+
+    override oninit(): void {
+        this.id = uid('tabs')
+    }
+
+    view({attrs}: Vnode<TabsAttrs<K>>): Children {
+        const active = attrs.model.value
+        const enabled = attrs.tabs.filter((tab) => !tab.disabled)
+        const current = attrs.tabs.find((tab) => tab.key === active)
+        const select = (key: K, focus: Element | null) => {
+            attrs.model.value = key
+            const button = focus?.parentElement?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)
+            button?.focus()
+        }
+        return m('div', {class: cx('m-tabs', attrs.class), 'data-variant': attrs.variant ?? 'line'}, [
+            m(
+                'div.m-tabs__list',
+                {role: 'tablist'},
+                attrs.tabs.map((tab) =>
+                    m(
+                        'button.m-tabs__tab',
+                        {
+                            key: tab.key,
+                            type: 'button',
+                            role: 'tab',
+                            id: `${this.id}-${tab.key}`,
+                            'data-key': tab.key,
+                            'aria-selected': tab.key === active ? 'true' : 'false',
+                            'aria-controls': `${this.id}-panel`,
+                            tabindex: tab.key === active ? 0 : -1,
+                            disabled: tab.disabled,
+                            onclick: () => {
+                                attrs.model.value = tab.key
+                            },
+                            onkeydown: (event: KeyboardEvent) => {
+                                const i = enabled.findIndex((t) => t.key === tab.key)
+                                const to =
+                                    event.key === 'ArrowRight'
+                                        ? enabled[(i + 1) % enabled.length]
+                                        : event.key === 'ArrowLeft'
+                                          ? enabled[(i - 1 + enabled.length) % enabled.length]
+                                          : event.key === 'Home'
+                                            ? enabled[0]
+                                            : event.key === 'End'
+                                              ? enabled[enabled.length - 1]
+                                              : undefined
+                                if (!to) return
+                                event.preventDefault()
+                                select(to.key, event.currentTarget as Element)
+                            },
+                        },
+                        tab.label,
+                        tab.badge == null ? null : m('span.m-tabs__badge', tab.badge),
+                    ),
+                ),
+            ),
+            current?.content
+                ? m(
+                      'div.m-tabs__panel',
+                      {role: 'tabpanel', id: `${this.id}-panel`, 'aria-labelledby': `${this.id}-${current.key}`, tabindex: 0},
+                      current.content(),
+                  )
+                : null,
+        ])
+    }
+}
+
+// ── Collapse ─────────────────────────────────────────────────────────────────
+
+export interface CollapseAttrs {
+    model: Model<boolean>
+    title: Children
+    /** Right of the title, outside the toggle. */
+    actions?: Children
+    class?: string | undefined
+}
+
+/**
+ * A section that opens and closes. `<details>` would do it without script, but its open state lives
+ * in the DOM; this keeps it in the model, so the app can open one from anywhere.
+ */
+export class Collapse extends MithrilComponent<CollapseAttrs> {
+    view({attrs, children}: Vnode<CollapseAttrs>): Children {
+        const open = attrs.model.value
+        return m('div', {class: cx('m-collapse', attrs.class), 'data-open': open ? '' : undefined}, [
+            m('div.m-collapse__head', [
+                m(
+                    'button.m-collapse__toggle',
+                    {
+                        type: 'button',
+                        'aria-expanded': open ? 'true' : 'false',
+                        onclick: () => {
+                            attrs.model.value = !open
+                        },
+                    },
+                    m('span.m-collapse__chevron', {'aria-hidden': 'true'}),
+                    attrs.title,
+                ),
+                attrs.actions == null ? null : m('div.m-collapse__actions', attrs.actions),
+            ]),
+            open ? m('div.m-collapse__body', children) : null,
+        ])
+    }
+}
+
+// ── Dialog ───────────────────────────────────────────────────────────────────
+
+export interface DialogAttrs {
+    /** Open while true. Escape, the backdrop and the close button write `false`. */
+    model: Model<boolean>
+    title: Children
+    footer?: Children
+    size?: Size | undefined
+    /** Keep it open on Escape and backdrop clicks: for a form with unsaved input. */
+    modal?: boolean | undefined
+    class?: string | undefined
+}
+
+/**
+ * A native `<dialog>` shown with `showModal()`, so focus trapping, the top layer and Escape are the
+ * browser's. The model is the source of truth: the element follows it on every redraw, and closing
+ * it by any route writes the model back.
+ */
+export class Dialog extends MithrilComponent<DialogAttrs> {
+    private id = uid('dialog')
+
+    override oncreate(vnode: Vnode<DialogAttrs> & {dom?: Element}): void {
+        this.sync(vnode)
+    }
+
+    override onupdate(vnode: Vnode<DialogAttrs> & {dom?: Element}): void {
+        this.sync(vnode)
+    }
+
+    private sync({attrs, dom}: Vnode<DialogAttrs> & {dom?: Element}): void {
+        const dialog = dom as HTMLDialogElement | undefined
+        if (!dialog || typeof dialog.showModal !== 'function') return
+        const open = attrs.model.value
+        if (open && !dialog.open) {
+            dialog.showModal()
+            // The browser focuses the first focusable element, which is the close button; a field is what
+            // the person came for. `autofocus` on any element inside wins over both.
+            dialog.querySelector<HTMLElement>('[autofocus], .m-dialog__body :is(input, textarea, select)')?.focus()
+        } else if (!open && dialog.open) dialog.close()
+    }
+
+    view({attrs, children}: Vnode<DialogAttrs>): Children {
+        const close = () => {
+            attrs.model.value = false
+        }
+        return m(
+            'dialog',
+            {
+                class: cx('m-dialog', attrs.class),
+                'aria-labelledby': `${this.id}-title`,
+                'data-size': attrs.size ?? 'md',
+                // Escape: cancel → close; keep the model in step either way.
+                oncancel: (event: Event) => {
+                    if (attrs.modal) event.preventDefault()
+                    else close()
+                },
+                onclose: () => {
+                    if (attrs.model.value) close()
+                },
+                onclick: (event: MouseEvent) => {
+                    // A click on the dialog element itself, not its contents, is the backdrop.
+                    if (event.target === event.currentTarget && !attrs.modal) close()
+                },
+            },
+            attrs.model.value
+                ? m('div.m-dialog__frame', [
+                      m('header.m-dialog__head', [
+                          m('h2.m-dialog__title', {id: `${this.id}-title`}, attrs.title),
+                          m(CloseButton, {onclick: close}),
+                      ]),
+                      m('div.m-dialog__body', children),
+                      attrs.footer == null ? null : m('footer.m-dialog__foot', attrs.footer),
+                  ])
+                : null,
+        )
+    }
+}
+
+// ── Toasts ───────────────────────────────────────────────────────────────────
+
+export interface Toast {
+    id: number
+    message: Children
+    title?: Children
+    tone?: Exclude<Tone, 'neutral' | 'accent'> | undefined
+    /** Milliseconds before it goes by itself; 0 keeps it until dismissed. */
+    timeout?: number | undefined
+}
+
+let nextToast = 0
+
+/**
+ * Adds a toast to a toaster's model and removes it after its timeout. Writes a new array each time,
+ * so the model notifies whether it is a `signal` or a `state()` array.
+ */
+export function toast(model: Model<Toast[]>, toast: Omit<Toast, 'id'>): number {
+    const id = ++nextToast
+    model.value = [...model.value, {timeout: 5000, ...toast, id}]
+    const timeout = toast.timeout ?? 5000
+    if (timeout > 0) setTimeout(() => dismissToast(model, id), timeout)
+    return id
+}
+
+export function dismissToast(model: Model<Toast[]>, id: number): void {
+    if (model.value.some((t) => t.id === id)) model.value = model.value.filter((t) => t.id !== id)
+}
+
+/** Where the toasts in `model` are drawn: mount one per app, anywhere; it positions itself. */
+export class Toaster extends MithrilComponent<{model: Model<Toast[]>}> {
+    view({attrs}: Vnode<{model: Model<Toast[]>}>): Children {
+        return m(
+            'div.m-toaster',
+            {'aria-live': 'polite'},
+            attrs.model.value.map((t) =>
+                m(
+                    'div.m-toast',
+                    {key: t.id},
+                    m(
+                        Alert,
+                        {tone: t.tone ?? 'info', title: t.title, ondismiss: () => dismissToast(attrs.model, t.id)},
+                        t.message,
+                    ),
+                ),
+            ),
+        )
+    }
+}
+
+// ── Theme ────────────────────────────────────────────────────────────────────
+
+export type Theme = 'light' | 'dark' | 'system'
+
+/**
+ * Applies a theme to the document. `system` follows the OS; the other two pin it. The stylesheet does
+ * the rest: every colour token is a `light-dark()` pair, and this only sets which half is used.
+ */
+export function applyTheme(theme: Theme, root: HTMLElement = document.documentElement): void {
+    if (theme === 'system') delete root.dataset.theme
+    else root.dataset.theme = theme
+}
+
+/**
+ * A segmented control over the three themes that applies the choice and remembers it in
+ * localStorage under `storageKey`. Read the stored one at startup with `storedTheme()`.
+ */
+export class ThemeSwitch extends MithrilComponent<{model: Model<Theme>; storageKey?: string}> {
+    override oncreate({attrs}: Vnode<{model: Model<Theme>; storageKey?: string}>): void {
+        applyTheme(attrs.model.value)
+    }
+
+    override onupdate({attrs}: Vnode<{model: Model<Theme>; storageKey?: string}>): void {
+        applyTheme(attrs.model.value)
+        try {
+            localStorage.setItem(attrs.storageKey ?? 'm-theme', attrs.model.value)
+        } catch {
+            // Private mode or no storage: the choice lasts the session.
+        }
+    }
+
+    view({attrs}: Vnode<{model: Model<Theme>; storageKey?: string}>): Children {
+        return m(
+            'div.m-theme-switch',
+            {role: 'radiogroup', 'aria-label': 'Theme'},
+            (['light', 'system', 'dark'] as const).map((theme) =>
+                m(
+                    'button.m-theme-switch__option',
+                    {
+                        type: 'button',
+                        role: 'radio',
+                        title: theme[0]!.toUpperCase() + theme.slice(1),
+                        'aria-checked': attrs.model.value === theme ? 'true' : 'false',
+                        'data-theme-icon': theme,
+                        onclick: () => {
+                            attrs.model.value = theme
+                        },
+                    },
+                    m('span.m-sr-only', theme),
+                ),
+            ),
+        )
+    }
+}
+
+export function storedTheme(storageKey = 'm-theme'): Theme {
+    try {
+        const stored = localStorage.getItem(storageKey)
+        if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
+    } catch {
+        // No storage.
+    }
+    return 'system'
+}
