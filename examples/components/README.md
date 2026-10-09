@@ -9,5 +9,6 @@ bun run build    # → dist/
 ```
 
 `?theme=light` or `?theme=dark` pins a theme for one visit; `?dialog` opens the edit dialog on load,
-and `?validate` shows every error of the sign-up form.
+and `?validate` shows every error of the sign-up form. `?shell` shows the Shell demo as a whole page;
+add `&details` to open the context panel or `&nav` to open the nav drawer.
 Both exist for screenshots.

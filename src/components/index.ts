@@ -70,3 +70,6 @@ export type {
     Toast,
     Tone,
 } from './elements'
+
+export {NavGroup, NavItem, Shell, ShellMenuButton} from './shell'
+export type {NavGroupAttrs, NavItemAttrs, ShellAttrs} from './shell'

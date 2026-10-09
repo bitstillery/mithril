@@ -27,6 +27,8 @@ import {
 } from '../../src/components'
 import {$demo, $s, $signup, $v, accounts, interests, sort, tags, theme, toasts} from './state'
 
+import {ShellDemo, shell} from './shell_demo'
+
 import type {Children, ComponentVnode as Vnode} from '../../src/render/vnode'
 import type {Account, Role} from './state'
 import type {Column} from '../../src/components'
@@ -80,6 +82,7 @@ const SECTIONS: Array<[string, Array<[string, string]>]> = [
             ['tags', 'Tags'],
         ],
     ],
+    ['Layout', [['layout', 'Shell']]],
     [
         'Elements',
         [
@@ -646,6 +649,50 @@ applyTheme('dark')                        /* or the whole document */`}
                         code={`<Table columns={columns} rows={sorted()} rowKey={(a) => a.id} sort={sort} />`}
                     >
                         <Table<Account> columns={columns} rows={sortedAccounts()} rowKey={(a) => a.id} sort={sort} />
+                    </Specimen>
+
+                    <Specimen
+                        id='layout'
+                        title='Shell'
+                        subtitle='Navigation left, the main column in the middle, a context panel right. It responds to its own width, so switch the frame: on a tablet the context slides over main, on a phone the nav is a drawer too. Three columns need 1100 px: open it full page.'
+                        models={{
+                            navOpen: () => shell.navOpen.value,
+                            contextOpen: () => shell.contextOpen.value,
+                            navWidth: () => shell.navWidth.value,
+                            contextWidth: () => shell.contextWidth.value,
+                        }}
+                        code={`
+<Shell
+    nav={…} navHeader={…} navFooter={…}
+    header={[<ShellMenuButton model={navOpen} />, <h2>Title</h2>]}
+    footer={composer}
+    context={form} contextTitle='Ada Lovelace' contextFooter={[cancel, save]}
+    navOpen={navOpen} contextOpen={contextOpen}       // signals
+    navWidth={navWidth} contextWidth={contextWidth}   // drag the edges
+>
+    main content
+</Shell>`}
+                    >
+                        <div class='specimen__row' style='margin-bottom: 16px'>
+                            <FieldSegmented
+                                model={$s.$frame}
+                                size='sm'
+                                options={[
+                                    {value: 'phone', label: 'Phone · 390'},
+                                    {value: 'tablet', label: 'Tablet · 820'},
+                                    {value: 'desktop', label: 'Card width'},
+                                ]}
+                            />
+                            <Button size='sm' variant='ghost' href='?shell'>
+                                Open full page
+                            </Button>
+                        </div>
+                        <div
+                            class='shell-frame'
+                            style={`width: ${$s.frame === 'phone' ? '390px' : $s.frame === 'tablet' ? '820px' : '100%'}; max-width: 100%`}
+                        >
+                            <ShellDemo />
+                        </div>
                     </Specimen>
 
                     <Specimen

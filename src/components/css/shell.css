@@ -1,0 +1,524 @@
+/*
+ * The application frame. The shell is a size container and the grid inside it answers to the shell's
+ * width, so the breakpoints below are the shell's, not the window's. They match the constants in
+ * shell.ts: 720 (nav becomes a drawer) and 1100 (context stops being a column).
+ */
+.m-shell {
+    --m-shell-nav: 260px;
+    --m-shell-context: 380px;
+    --m-shell-header: 56px;
+    --m-shell-drawer-ease: 220ms var(--m-ease);
+
+    container: m-shell / inline-size;
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--m-bg);
+    color: var(--m-text);
+    font-family: var(--m-font);
+    font-size: var(--m-font-size);
+}
+
+.m-shell__grid {
+    display: grid;
+    grid-template-columns: var(--m-shell-nav) minmax(0, 1fr) 0;
+    grid-template-areas: 'nav main context';
+    height: 100%;
+    transition: grid-template-columns var(--m-shell-drawer-ease);
+
+    [data-context-open] > & {
+        grid-template-columns: var(--m-shell-nav) minmax(0, 1fr) var(--m-shell-context);
+    }
+
+    /* While a handle is dragged the columns must follow the pointer, not ease after it. */
+    &:has([data-dragging]) {
+        transition: none;
+        user-select: none;
+    }
+}
+
+/* ── Panels ───────────────────────────────────────────────────────────────── */
+
+.m-shell__nav,
+.m-shell__context {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--m-surface);
+}
+
+.m-shell__nav {
+    grid-area: nav;
+    border-inline-end: 1px solid var(--m-border);
+}
+
+.m-shell__context {
+    grid-area: context;
+    border-inline-start: 1px solid var(--m-border);
+    overflow: hidden;
+
+    &[inert] {
+        visibility: hidden;
+        transition: visibility 0s var(--m-shell-drawer-ease);
+    }
+}
+
+/* Each panel scrolls on its own, which is the whole point of the layout. */
+.m-shell__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--m-space-2);
+
+    &[data-padded] {
+        padding: var(--m-space-4) var(--m-space-5);
+    }
+}
+
+.m-shell__nav-head,
+.m-shell__nav-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--m-space-2);
+    padding: 0 var(--m-space-4);
+}
+
+.m-shell__nav-head {
+    min-height: var(--m-shell-header);
+    border-bottom: 1px solid var(--m-border);
+    font-weight: 700;
+    color: var(--m-text-strong);
+}
+
+.m-shell__nav-foot {
+    min-height: 52px;
+    border-top: 1px solid var(--m-border);
+}
+
+.m-shell__main {
+    grid-area: main;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.m-shell__header {
+    display: flex;
+    align-items: center;
+    gap: var(--m-space-3);
+    min-height: var(--m-shell-header);
+    padding: 0 var(--m-space-5);
+    border-bottom: 1px solid var(--m-border);
+    background: var(--m-surface);
+    min-width: 0;
+
+    & h1,
+    & h2 {
+        margin: 0;
+        font-size: var(--m-font-size-lg);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.m-shell__content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--m-space-5);
+}
+
+.m-shell__footer {
+    padding: var(--m-space-3) var(--m-space-5);
+    border-top: 1px solid var(--m-border);
+    background: var(--m-surface);
+}
+
+.m-shell__context-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--m-space-3);
+    min-height: var(--m-shell-header);
+    padding: 0 var(--m-space-3) 0 var(--m-space-5);
+    border-bottom: 1px solid var(--m-border);
+}
+
+.m-shell__context-title {
+    margin: 0;
+    font-size: var(--m-font-size-lg);
+    font-weight: 650;
+    color: var(--m-text-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.m-shell__context-foot {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--m-space-2);
+    padding: var(--m-space-3) var(--m-space-5);
+    border-top: 1px solid var(--m-border);
+    background: var(--m-surface-raised);
+}
+
+/* ── Resize handles ───────────────────────────────────────────────────────── */
+
+.m-shell__resize {
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    width: 9px;
+    cursor: col-resize;
+    touch-action: none;
+
+    &[data-edge='end'] {
+        inset-inline-end: -5px;
+    }
+
+    &[data-edge='start'] {
+        inset-inline-start: -4px;
+    }
+
+    /* The visible line, drawn only while it is being used. */
+    &::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 3px;
+        width: 3px;
+        border-radius: 2px;
+        background: var(--m-accent);
+        opacity: 0;
+        transition: opacity var(--m-duration) var(--m-ease);
+    }
+
+    &:hover::after,
+    &:focus-visible::after,
+    &[data-dragging]::after {
+        opacity: 1;
+    }
+
+    &:focus-visible {
+        outline: 0;
+    }
+}
+
+/* ── Menu button and scrim ────────────────────────────────────────────────── */
+
+.m-shell__menu {
+    display: none;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin-inline-start: calc(-1 * var(--m-space-2));
+    border: 0;
+    border-radius: var(--m-radius);
+    background: transparent;
+    color: var(--m-text-strong);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--m-hover);
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: 0 0 0 3px var(--m-focus);
+    }
+}
+
+/* Three bars from one element and its shadows. */
+.m-shell__menu-bars {
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    box-shadow:
+        0 -6px 0 currentColor,
+        0 6px 0 currentColor;
+}
+
+.m-shell__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--m-backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--m-shell-drawer-ease);
+}
+
+/* ── Medium: the context is a drawer over main ────────────────────────────── */
+
+@container m-shell (width < 1100px) {
+    .m-shell__grid,
+    [data-context-open] > .m-shell__grid {
+        grid-template-columns: var(--m-shell-nav) minmax(0, 1fr);
+        grid-template-areas: 'nav main';
+    }
+
+    .m-shell__context {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        z-index: 3;
+        width: min(var(--m-shell-context), 100%);
+        box-shadow: var(--m-shadow-lg);
+        translate: 100% 0;
+        transition:
+            translate var(--m-shell-drawer-ease),
+            visibility 0s;
+
+        [data-context-open] & {
+            translate: 0 0;
+        }
+
+        &[inert] {
+            transition:
+                translate var(--m-shell-drawer-ease),
+                visibility 0s var(--m-shell-drawer-ease);
+        }
+
+        & .m-shell__resize {
+            display: none;
+        }
+    }
+
+    [data-context-open] > .m-shell__scrim {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+/* ── Narrow: main alone; nav and context are drawers ──────────────────────── */
+
+@container m-shell (width < 720px) {
+    .m-shell__grid,
+    [data-context-open] > .m-shell__grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'main';
+    }
+
+    .m-shell__nav {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        z-index: 3;
+        width: min(var(--m-shell-nav), 85%);
+        border-inline-end: 0;
+        box-shadow: var(--m-shadow-lg);
+        translate: -100% 0;
+        visibility: hidden;
+        transition:
+            translate var(--m-shell-drawer-ease),
+            visibility 0s var(--m-shell-drawer-ease);
+
+        [data-nav-open] & {
+            translate: 0 0;
+            visibility: visible;
+            transition:
+                translate var(--m-shell-drawer-ease),
+                visibility 0s;
+        }
+
+        & .m-shell__resize {
+            display: none;
+        }
+    }
+
+    /* The context covers main entirely: there is no room to show both. */
+    .m-shell__context {
+        width: 100%;
+        border-inline-start: 0;
+    }
+
+    [data-nav-open] > .m-shell__scrim {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .m-shell__menu {
+        display: grid;
+    }
+
+    .m-shell__header {
+        padding-inline: var(--m-space-3);
+    }
+
+    .m-shell__content {
+        padding: var(--m-space-4) var(--m-space-3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m-shell {
+        --m-shell-drawer-ease: 0ms linear;
+    }
+}
+
+/* ── Navigation content ───────────────────────────────────────────────────── */
+
+.m-nav-group {
+    & + & {
+        margin-top: var(--m-space-3);
+    }
+}
+
+.m-nav-group__head {
+    display: flex;
+    align-items: center;
+    gap: var(--m-space-1);
+    min-height: 30px;
+    padding-inline: var(--m-space-2) var(--m-space-1);
+}
+
+.m-nav-group__title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--m-space-2);
+    min-width: 0;
+    padding: 4px var(--m-space-1);
+    border: 0;
+    border-radius: var(--m-radius-sm);
+    background: none;
+    color: var(--m-text-dim);
+    font: inherit;
+    font-size: var(--m-font-size-sm);
+    font-weight: 650;
+    text-align: start;
+
+    &:is(button) {
+        cursor: pointer;
+
+        &:hover {
+            color: var(--m-text-strong);
+        }
+
+        &:focus-visible {
+            outline: 0;
+            box-shadow: 0 0 0 2px var(--m-focus);
+        }
+    }
+}
+
+.m-nav-group__chevron {
+    width: 6px;
+    height: 6px;
+    margin-inline: 2px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    rotate: -45deg;
+    transition: rotate var(--m-duration) var(--m-ease);
+
+    [data-open] > .m-nav-group__head & {
+        rotate: 45deg;
+    }
+}
+
+.m-nav-group__actions {
+    display: flex;
+    gap: 2px;
+}
+
+.m-nav-group__items {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-top: 2px;
+}
+
+.m-nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--m-space-2);
+    width: 100%;
+    min-height: 32px;
+    padding: 0 var(--m-space-2) 0 var(--m-space-3);
+    border: 0;
+    border-radius: var(--m-radius);
+    background: none;
+    color: var(--m-text-dim);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background var(--m-duration) var(--m-ease),
+        color var(--m-duration) var(--m-ease);
+
+    &:hover {
+        background: var(--m-hover);
+        color: var(--m-text-strong);
+    }
+
+    &:focus-visible {
+        outline: 0;
+        box-shadow: inset 0 0 0 2px var(--m-focus);
+    }
+
+    &[data-unread] {
+        color: var(--m-text-strong);
+        font-weight: 650;
+    }
+
+    &[data-muted] {
+        opacity: 0.6;
+    }
+
+    &[aria-current='page'] {
+        background: var(--m-accent);
+        color: var(--m-on-accent);
+        font-weight: 600;
+
+        & .m-nav-item__badge {
+            background: var(--m-on-accent);
+            color: var(--m-accent);
+        }
+    }
+
+    @container m-shell (width < 720px) {
+        min-height: 40px;
+    }
+}
+
+.m-nav-item__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    opacity: 0.85;
+}
+
+.m-nav-item__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.m-nav-item__badge {
+    flex: none;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: var(--m-radius-full);
+    background: var(--m-accent);
+    color: var(--m-on-accent);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+}

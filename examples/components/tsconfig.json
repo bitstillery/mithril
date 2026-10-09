@@ -6,7 +6,7 @@
         "moduleResolution": "bundler",
         "jsx": "react",
         "jsxFactory": "m",
-        "jsxFragmentFactory": "m.fragment",
+        "jsxFragmentFactory": "m.Fragment",
         "strict": true,
         "skipLibCheck": true,
         "noEmit": true,

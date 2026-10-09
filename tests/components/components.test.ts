@@ -11,6 +11,10 @@ import {
     FieldTags,
     FieldText,
     Tabs,
+    NavGroup,
+    NavItem,
+    Shell,
+    ShellMenuButton,
     dismissToast,
     normalizeOptions,
     toast,
@@ -268,5 +272,70 @@ describe('normalizeOptions', () => {
             {value: 1, label: '1', disabled: false},
             {value: 2, label: 'Two', disabled: true},
         ])
+    })
+})
+
+describe('Shell', () => {
+    const mount = (navOpen = signal(false), contextOpen = signal(true)) => {
+        m.mount(root, {
+            view: () =>
+                m(
+                    Shell,
+                    {
+                        nav: m(NavItem, {href: '#a'}, 'A'),
+                        header: m(ShellMenuButton, {model: navOpen}),
+                        context: 'details',
+                        contextTitle: 'Title',
+                        navOpen,
+                        contextOpen,
+                    },
+                    'main',
+                ),
+        })
+        return {navOpen, contextOpen}
+    }
+
+    test('reflects which panels are open as attributes the stylesheet lays out by', async () => {
+        const {navOpen, contextOpen} = mount()
+        const shell = find(root, byClass('m-shell'))
+        expect(shell.getAttribute('data-context-open')).toBe('')
+        expect(shell.getAttribute('data-nav-open')).toBe(null)
+
+        fire(find(root, byClass('m-shell__menu')), 'click')
+        expect(navOpen.value).toBe(true)
+        contextOpen.value = false
+        await settle()
+        expect(find(root, byClass('m-shell')).getAttribute('data-nav-open')).toBe('')
+        expect(find(root, byClass('m-shell')).getAttribute('data-context-open')).toBe(null)
+    })
+
+    test('the context close button and Escape write false to the model', async () => {
+        const {contextOpen} = mount()
+        fire(find(root, byClass('m-close')), 'click')
+        expect(contextOpen.value).toBe(false)
+
+        contextOpen.value = true
+        await settle()
+        const escape = $window.document.createEvent('KeyboardEvent')
+        escape.initEvent('keydown', true, true)
+        escape.key = 'Escape'
+        find(root, byClass('m-shell')).dispatchEvent(escape)
+        expect(contextOpen.value).toBe(false)
+    })
+
+    test('the scrim closes the drawers', () => {
+        const {navOpen} = mount(signal(true), signal(false))
+        fire(find(root, byClass('m-shell__scrim')), 'click')
+        expect(navOpen.value).toBe(false)
+    })
+
+    test('NavGroup toggles its items through its model', async () => {
+        const open = signal(true)
+        m.mount(root, {view: () => m(NavGroup, {title: 'Channels', model: open}, m(NavItem, {badge: 3}, 'general'))})
+        expect(find(root, byClass('m-nav-item')).getAttribute('data-unread')).toBe('')
+        fire(find(root, byClass('m-nav-group__title')), 'click')
+        expect(open.value).toBe(false)
+        await settle()
+        expect(find(root, byClass('m-nav-item'))).toBe(null)
     })
 })

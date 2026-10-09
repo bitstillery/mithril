@@ -48,6 +48,7 @@ export const $s = state(
         dialog: new URLSearchParams(location.search).has('dialog'),
         confirm: false,
         upload: 42,
+        frame: 'desktop',
     },
     'sandbox',
 )

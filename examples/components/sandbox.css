@@ -186,3 +186,96 @@
         color: var(--m-text-dim);
     }
 }
+
+/* ── The Shell demo ───────────────────────────────────────────────────────── */
+
+.shell-frame {
+    height: 560px;
+    margin-inline: auto;
+    border: 1px solid var(--m-border);
+    border-radius: var(--m-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--m-shadow);
+    transition: width 300ms var(--m-ease);
+}
+
+.demo-logo {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--m-accent);
+}
+
+.demo-avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--m-accent-soft);
+    color: var(--m-accent-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.demo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+
+    &[data-on] {
+        border-color: var(--m-success);
+        background: var(--m-success);
+    }
+}
+
+.demo-composer {
+    padding: 10px var(--m-space-3);
+    border: 1px solid var(--m-border);
+    border-radius: var(--m-radius);
+    background: var(--m-control-bg);
+    color: var(--m-text-faint);
+}
+
+.demo-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m-space-1);
+}
+
+.demo-row {
+    display: flex;
+    align-items: center;
+    gap: var(--m-space-3);
+    padding: var(--m-space-2) var(--m-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--m-radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--m-hover);
+    }
+
+    &[aria-current] {
+        border-color: var(--m-accent);
+        background: var(--m-accent-soft);
+    }
+}
+
+.demo-row__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+
+    & span {
+        color: var(--m-text-dim);
+        font-size: var(--m-font-size-sm);
+    }
+}

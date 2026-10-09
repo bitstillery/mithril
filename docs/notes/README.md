@@ -38,5 +38,5 @@ If a note passes ~100 lines it is probably narrating. Cut it.
 | [`ssr.md`](ssr.md)                             | `oninit` on both sides, the state script, request isolation, redirects   |
 | [`store.md`](store.md)                         | Persistence tiers, SSR overwriting stored preferences, the session tier  |
 | [`docs-site.md`](docs-site.md)                 | What the docs dropped from upstream, the performance demo's measurements |
-| [`components.md`](components.md)               | The `model` interface, native controls, theming and Bun's `light-dark()` |
+| [`components.md`](components.md)               | The `model` interface, native controls, theming, the `Shell` layout      |
 | [`validation.md`](validation.md)               | Rules, `$v` groups, when an error shows, why nothing is cached           |

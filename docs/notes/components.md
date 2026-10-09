@@ -64,3 +64,31 @@ classes. On a coarse pointer the control height grows to 44 px.
 
 Not covered: colour, focus and screen-reader behaviour in a real browser beyond Chrome headless;
 `field-sizing: content` (the textarea's `autosize`) is Chromium-only and degrades to a fixed height.
+
+## The Shell layout
+
+`Shell` is the application frame: navigation left, the main column (header, scrolling content, footer)
+and a context panel right, for whatever main has selected — a thread, a record, its form with Save and
+Cancel in `contextFooter`. `NavGroup` and `NavItem` fill the nav. Each panel scrolls on its own.
+
+- **It answers to its own width, not the window's** (`container: m-shell / inline-size`, then
+  `@container`). A shell in a narrower box lays itself out for that box, which is what lets the
+  sandbox show all three arrangements in one page; media queries would only ever see the window.
+  The cost is that a container cannot style itself, hence the inner `.m-shell__grid`.
+- **Three arrangements:** ≥ 1100 px nav | main | context as grid columns; 720–1099 the context
+  slides over main behind a scrim; < 720 main alone, and nav and context are drawers (the context
+  full width). The numbers live in both `shell.css` and `shell.ts` (`NARROW`): the script needs one
+  to decide whether a nav click should close the drawer.
+- **1100 because of the context, not the nav.** At 260 + 380 px of panels, a three-column shell
+  narrower than that leaves main under ~460 px, which is a list too narrow to read.
+- **Open state and widths are models**, as everywhere in the library: `navOpen` (meaningful only
+  where the nav is a drawer), `contextOpen`, and `navWidth`/`contextWidth`, which make the edges
+  draggable (pointer, or arrow keys on the focused edge). Persist a width by passing a Store signal.
+- **A closed context stays in the tree, `inert`**, so it can slide out instead of vanishing, and
+  can't be tabbed into. Its column animates through `grid-template-columns`, which current browsers
+  interpolate when the track count doesn't change; older ones snap.
+- Escape closes the top drawer; the scrim closes the drawers; a link or `[data-close-nav]` clicked in
+  the nav drawer closes it (`NavItem` buttons carry the attribute).
+
+Checked 2026-10-09 in headless Chrome at 1440, 900 and 390 px, and embedded in a 980 px card.
+Not checked: Safari and Firefox, and a real touch device for the drag handles.
