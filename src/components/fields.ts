@@ -1,5 +1,5 @@
 import m, {MithrilComponent} from '../index'
-import {FieldComponent, field, normalizeOptions} from './core'
+import {FieldComponent, normalizeOptions} from './core'
 
 import type {Children, ComponentVnode as Vnode} from '../render/vnode'
 import type {FieldAttrs, Option} from './core'
@@ -26,7 +26,8 @@ export interface FieldTextAttrs extends FieldAttrs<string> {
 export class FieldText extends FieldComponent<string, FieldTextAttrs> {
     view({attrs}: Vnode<FieldTextAttrs>): Children {
         const error = this.error(attrs)
-        const write = (event: Event) => this.commit(attrs, (event.currentTarget as HTMLInputElement).value)
+        // Typing doesn't touch: the error waits for blur, unless `lazy` already did.
+        const write = (event: Event) => this.commit(attrs, (event.currentTarget as HTMLInputElement).value, !!attrs.lazy)
         const input = m('input.m-input__native', {
             ...this.controlAttrs(attrs, error),
             type: attrs.type ?? 'text',
@@ -69,7 +70,7 @@ export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
                 placeholder: attrs.placeholder,
                 maxlength: attrs.maxlength,
                 'data-autosize': attrs.autosize ? '' : undefined,
-                oninput: (event: Event) => this.commit(attrs, (event.currentTarget as HTMLTextAreaElement).value),
+                oninput: (event: Event) => this.commit(attrs, (event.currentTarget as HTMLTextAreaElement).value, false),
             }),
             attrs.maxlength == null ? null : m('span.m-input__count', `${length} / ${attrs.maxlength}`),
         ])
@@ -128,7 +129,7 @@ export class FieldNumber extends FieldComponent<number | null, FieldNumberAttrs>
                 placeholder: attrs.placeholder,
                 oninput: (event: Event) => {
                     const raw = (event.currentTarget as HTMLInputElement).value
-                    this.commit(attrs, raw === '' || Number.isNaN(Number(raw)) ? null : Number(raw))
+                    this.commit(attrs, raw === '' || Number.isNaN(Number(raw)) ? null : Number(raw), false)
                 },
                 onchange: () => {
                     if (value != null && clamp(value) !== value) this.commit(attrs, clamp(value))
@@ -237,6 +238,7 @@ export class FieldRadio<T> extends FieldComponent<T, FieldRadioAttrs<T>> {
             {
                 role: 'radiogroup',
                 'aria-labelledby': attrs.label == null ? undefined : `${this.id}-label`,
+                'aria-required': this.required(attrs) ? 'true' : undefined,
                 'aria-invalid': error ? 'true' : undefined,
                 'aria-describedby': error || attrs.help ? `${this.id}-note` : undefined,
                 'data-inline': attrs.inline ? '' : undefined,
@@ -255,7 +257,7 @@ export class FieldRadio<T> extends FieldComponent<T, FieldRadioAttrs<T>> {
                 ]),
             ),
         )
-        return field({id: this.id, attrs, error, group: true}, control)
+        return this.field(attrs, error, control, undefined, true)
     }
 }
 
@@ -285,7 +287,7 @@ export class FieldSegmented<T> extends FieldComponent<T, FieldChoiceAttrs<T> & {
                 ]),
             ),
         )
-        return field({id: this.id, attrs, error, group: true}, control)
+        return this.field(attrs, error, control, undefined, true)
     }
 }
 
@@ -392,8 +394,8 @@ export class FieldTags extends FieldComponent<string[], FieldTagsAttrs> {
                     }
                 },
                 onblur: () => {
-                    this.touched = true
                     add()
+                    attrs.validation?.touch()
                 },
             }),
             attrs.suggestions

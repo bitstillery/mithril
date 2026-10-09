@@ -42,7 +42,11 @@
             "default": "./src/components/index.ts"
         },
         "./components.css": "./src/components/components.css",
-        "./components/base.css": "./src/components/css/base.css"
+        "./components/base.css": "./src/components/css/base.css",
+        "./validation": {
+            "import": "./src/validation/index.ts",
+            "default": "./src/validation/index.ts"
+        }
     },
     "publishConfig": {
         "access": "public"

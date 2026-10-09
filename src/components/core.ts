@@ -1,6 +1,7 @@
 import m, {MithrilComponent} from '../index'
 
 import type {Children, ComponentVnode as Vnode, Vnode as ElementVnode} from '../render/vnode'
+import type {Validation} from '../validation/validation'
 
 /**
  * What a stateful component binds to. A `Signal` satisfies it (`state.$key`, `signal(…)`), and so does
@@ -23,10 +24,14 @@ export interface FieldAttrs<T> extends BaseAttrs {
     model: Model<T>
     label?: Children
     help?: Children
-    /** Shown instead of the help, and marks the control invalid. Overrides `validate`. */
+    /** Shown instead of the help at once, and marks the control invalid. Overrides `validation`. */
     error?: string | null | undefined
-    /** Runs on every render once the field was changed or left; a returned string is its error. */
-    validate?: ((value: T) => string | null | undefined) | undefined
+    /**
+     * The rules for this field, from `@garage44/mithril/validation`: their error shows once the field
+     * was left, changed or the whole form validated, and `required` among them marks the field required.
+     */
+    validation?: Validation<T> | undefined
+    /** Marks the field required without a validation; defaults to whether the validation requires it. */
     required?: boolean | undefined
     /** Called after the model is written, with the new value. */
     onchange?: ((value: T) => void) | undefined
@@ -46,13 +51,11 @@ export function uid(prefix = 'm'): string {
 }
 
 /**
- * The per-instance bookkeeping every field shares: its id, and whether the person has touched it,
- * which is when its validation starts to show. Not a signal: it only changes in an event handler of
- * the field itself, and Mithril redraws after those anyway.
+ * What every field shares: its id, and the link to its validation. Whether the field was touched lives
+ * on the validation, not here, so `$v.$validate()` at submit can show every field's error at once.
  */
 export abstract class FieldComponent<T, A extends FieldAttrs<T> = FieldAttrs<T>> extends MithrilComponent<A> {
     protected id = ''
-    protected touched = false
 
     override oninit(vnode: Vnode<A>): void {
         this.id = vnode.attrs.id ?? uid()
@@ -60,37 +63,54 @@ export abstract class FieldComponent<T, A extends FieldAttrs<T> = FieldAttrs<T>>
 
     abstract override view(vnode: Vnode<A>): Children
 
-    /** Writes the model, marks the field touched and tells `onchange`. */
-    protected commit(attrs: A, value: T): void {
-        this.touched = true
+    /**
+     * Writes the model and tells `onchange`. `touch` starts showing the validation's error: a choice
+     * does at once, while a text field waits for blur, or "not an email address" would appear at the
+     * first keystroke.
+     */
+    protected commit(attrs: A, value: T, touch = true): void {
         attrs.model.value = value
+        if (touch) attrs.validation?.touch()
         attrs.onchange?.(value)
     }
 
-    /** The error to show now: the given one, or the validator's once touched. */
+    /** The error to show now: the given one, or the validation's once touched. */
     protected error(attrs: A): string | null {
-        if (attrs.error) return attrs.error
-        if (!this.touched || !attrs.validate) return null
-        return attrs.validate(attrs.model.value) || null
+        return attrs.error || attrs.validation?.shown || null
     }
 
-    /** The attrs every native control gets: id, disabled, required and the ARIA links to help and error. */
+    protected required(attrs: A): boolean {
+        return attrs.required ?? attrs.validation?.isRequired ?? false
+    }
+
+    /**
+     * The attrs every native control gets: id, disabled, and the ARIA links to help and error. Required
+     * is `aria-required`, not `required`: the native one would have the browser block a form's submit
+     * with its own bubble, in its own words, over ours.
+     */
     protected controlAttrs(attrs: A, error: string | null): Record<string, unknown> {
         return {
             id: this.id,
             disabled: attrs.disabled,
-            required: attrs.required,
+            'aria-required': this.required(attrs) ? 'true' : undefined,
             'aria-invalid': error ? 'true' : undefined,
             'aria-describedby': error || attrs.help ? `${this.id}-note` : undefined,
             onblur: () => {
-                this.touched = true
+                attrs.validation?.touch()
             },
         }
     }
 
-    /** The control wrapped in a `Field`. */
-    protected field(attrs: A, error: string | null, control: Children, layout?: FieldLayout): ElementVnode {
-        return field({id: this.id, attrs, error, layout}, control)
+    /** The control wrapped in a `Field`; `group` for a control made of several inputs, such as radios. */
+    protected field(attrs: A, error: string | null, control: Children, layout?: FieldLayout, group = false): ElementVnode {
+        const parts = {
+            label: attrs.label,
+            help: attrs.help,
+            class: attrs.class,
+            disabled: attrs.disabled,
+            required: this.required(attrs),
+        }
+        return field({id: this.id, attrs: parts, error, layout, group}, control)
     }
 }
 

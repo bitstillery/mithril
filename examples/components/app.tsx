@@ -25,7 +25,7 @@ import {
     Toaster,
     toast,
 } from '../../src/components'
-import {$s, accounts, sort, tags, theme, toasts} from './state'
+import {$demo, $s, $signup, $v, accounts, interests, sort, tags, theme, toasts} from './state'
 
 import type {Children, ComponentVnode as Vnode} from '../../src/render/vnode'
 import type {Account, Role} from './state'
@@ -91,6 +91,7 @@ const SECTIONS: Array<[string, Array<[string, string]>]> = [
             ['collapse', 'Collapse'],
             ['dialog', 'Dialog'],
             ['table', 'Table'],
+            ['validation', 'Validation'],
             ['form', 'A whole form'],
         ],
     ],
@@ -138,13 +139,6 @@ function sortedAccounts(): Account[] {
     const sign = by.dir === 'asc' ? 1 : -1
     return accounts.toSorted((a, b) => (a[key] > b[key] ? sign : a[key] < b[key] ? -sign : 0))
 }
-
-const requiredEmail = (value: string) =>
-    !value
-        ? 'An email address is required'
-        : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)
-          ? null
-          : 'That doesn’t look like an email address'
 
 // ── App ──────────────────────────────────────────────────────────────────────
 
@@ -208,9 +202,8 @@ applyTheme('dark')                        /* or the whole document */`}
                                 model={$s.$email}
                                 type='email'
                                 label='Email'
-                                required
                                 placeholder='you@example.org'
-                                validate={requiredEmail}
+                                validation={$demo.email}
                             />
                             <FieldText
                                 model={$s.$search}
@@ -266,12 +259,7 @@ applyTheme('dark')                        /* or the whole document */`}
                         <div class='specimen__grid'>
                             <div class='specimen__stack'>
                                 <FieldCheckbox model={$s.$newsletter} label='Send me the newsletter' />
-                                <FieldCheckbox
-                                    model={$s.$terms}
-                                    label='I accept the terms'
-                                    required
-                                    validate={(v) => (v ? null : 'Required to continue')}
-                                />
+                                <FieldCheckbox model={$s.$terms} label='I accept the terms' validation={$demo.terms} />
                                 <FieldCheckbox model={$s.$terms} label='Partly selected' indeterminate />
                             </div>
                             <div class='specimen__stack'>
@@ -661,6 +649,131 @@ applyTheme('dark')                        /* or the whole document */`}
                     </Specimen>
 
                     <Specimen
+                        id='validation'
+                        title='Validation'
+                        subtitle='validation($signal, [rules]) per field, gathered in $v; each field takes its entry as validation, and $v answers for the whole form.'
+                        models={{'$v.$valid': () => $v.$valid}}
+                        code={`
+import {validation, validations, required, email, minLength} from '@garage44/mithril/validation'
+
+const $v = validations({
+    username: validation($signup.$username, [required, minLength(3)]).pattern(/^[a-z0-9_]+$/),
+    email: validation($signup.$email, [required, email]),
+    confirm: validation($signup.$confirm).required().matches($signup.$password),
+})
+
+<FieldText model={$signup.$email} validation={$v.email} />
+<Button disabled={!$v.$valid}>Create account</Button>
+$v.$validate()   // show every error at once, as a submit does`}
+                    >
+                        <form
+                            onsubmit={(event: SubmitEvent) => {
+                                event.preventDefault()
+                                if ($v.$validate()) {
+                                    toast(toasts, {
+                                        tone: 'success',
+                                        title: 'Account created',
+                                        message: `Welcome, ${$signup.username}.`,
+                                    })
+                                }
+                            }}
+                        >
+                            <div class='specimen__grid'>
+                                <FieldText
+                                    model={$signup.$username}
+                                    validation={$v.username}
+                                    label='Username'
+                                    autocomplete='username'
+                                />
+                                <FieldText
+                                    model={$signup.$email}
+                                    validation={$v.email}
+                                    type='email'
+                                    label='Email'
+                                    autocomplete='email'
+                                />
+                                <FieldText
+                                    model={$signup.$password}
+                                    validation={$v.password}
+                                    type='password'
+                                    label='Password'
+                                    autocomplete='new-password'
+                                    help='At least 10 characters, letters and digits'
+                                />
+                                <FieldText
+                                    model={$signup.$confirm}
+                                    validation={$v.confirm}
+                                    type='password'
+                                    label='Repeat password'
+                                    autocomplete='new-password'
+                                />
+                                <FieldText
+                                    model={$signup.$website}
+                                    validation={$v.website}
+                                    type='url'
+                                    label='Website'
+                                    placeholder='https://'
+                                    help='Optional'
+                                />
+                                <FieldNumber model={$signup.$age} validation={$v.age} label='Age' min={0} plain />
+                                <FieldText
+                                    model={$signup.$postcode}
+                                    validation={$v.postcode}
+                                    label='Postcode'
+                                    placeholder='9711 AB'
+                                    help='Optional'
+                                />
+                                <FieldSelect
+                                    model={$signup.$plan}
+                                    validation={$v.plan}
+                                    label='Plan'
+                                    placeholder='Choose a plan…'
+                                    options={['Free', 'Builder', 'Studio']}
+                                />
+                            </div>
+                            <div class='specimen__stack' style='margin-top: 20px'>
+                                <FieldTags
+                                    model={interests}
+                                    validation={$v.interests}
+                                    label='Interests'
+                                    placeholder='Add one to five'
+                                    suggestions={['architecture', 'cycling', 'history', 'maps', 'trains']}
+                                />
+                                <FieldCheckbox model={$signup.$terms} validation={$v.terms} label='I accept the terms' />
+                            </div>
+                            <div class='specimen__row' style='margin-top: 20px'>
+                                <Button type='submit' variant='primary' disabled={!$v.$valid}>
+                                    Create account
+                                </Button>
+                                <Button
+                                    onclick={() => {
+                                        $v.$validate()
+                                    }}
+                                >
+                                    Check everything
+                                </Button>
+                                <Button
+                                    variant='ghost'
+                                    onclick={() => {
+                                        $v.$reset()
+                                    }}
+                                >
+                                    Hide errors
+                                </Button>
+                                {$v.$valid ? (
+                                    <Badge tone='success' dot>
+                                        Ready to submit
+                                    </Badge>
+                                ) : (
+                                    <Badge tone='warning' dot>
+                                        {Object.values($v.$errors).filter(Boolean).length} to fix
+                                    </Badge>
+                                )}
+                            </div>
+                        </form>
+                    </Specimen>
+
+                    <Specimen
                         id='form'
                         title='A whole form'
                         subtitle='The same components composed, inside a card with a footer. Pinned dark, whatever the page is.'
@@ -672,20 +785,20 @@ applyTheme('dark')                        /* or the whole document */`}
                                 actions={<Badge tone='accent'>New</Badge>}
                                 footer={[
                                     <Button variant='ghost'>Cancel</Button>,
-                                    <Button variant='primary' disabled={!$s.terms}>
+                                    <Button variant='primary' disabled={!$demo.$valid}>
                                         Create
                                     </Button>,
                                 ]}
                             >
                                 <div class='specimen__grid'>
                                     <FieldText model={$s.$name} label='Name' required />
-                                    <FieldText model={$s.$email} type='email' label='Email' required validate={requiredEmail} />
+                                    <FieldText model={$s.$email} type='email' label='Email' validation={$demo.email} />
                                     <FieldSelect<Role> model={$s.$role} label='Role' options={['admin', 'builder', 'player']} />
                                     <FieldTags model={tags} label='Interests' placeholder='Add…' />
                                 </div>
                                 <div class='specimen__stack' style='margin-top: 16px'>
                                     <FieldSwitch model={$s.$newsletter} label='Send me updates' />
-                                    <FieldCheckbox model={$s.$terms} label='I accept the terms' />
+                                    <FieldCheckbox model={$s.$terms} label='I accept the terms' validation={$demo.terms} />
                                 </div>
                             </Card>
                         </div>

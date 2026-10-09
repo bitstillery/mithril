@@ -1,5 +1,6 @@
 import {signal, state} from '../../src/index'
 import {storedTheme} from '../../src/components'
+import {email, maxLength, minLength, required, url, validation, validations} from '../../src/validation'
 
 import type {TableSort, Theme, Toast} from '../../src/components'
 
@@ -66,3 +67,54 @@ export const accounts: Account[] = [
     {id: 4, name: 'Alan Turing', role: 'player', builds: 3, active: true},
     {id: 5, name: 'Katherine Johnson', role: 'player', builds: 0, active: true},
 ]
+
+// ── Validation ───────────────────────────────────────────────────────────────
+
+/** The sign-up form in the Validation section. */
+export const $signup = state(
+    {
+        username: '',
+        email: '',
+        password: '',
+        confirm: '',
+        website: '',
+        age: null as number | null,
+        postcode: '',
+        plan: null as string | null,
+        terms: false,
+    },
+    'sandbox.signup',
+)
+export const interests = signal<string[]>([])
+
+/**
+ * The sign-up form's rules, both ways of writing them: an array of rules, or a chain, or both. `$v`
+ * is checked as a whole by the submit button; each field shows its own entry.
+ */
+export const $v = validations({
+    username: validation($signup.$username, [required, minLength(3), maxLength(20)]).pattern(
+        /^[a-z0-9_]+$/,
+        'Lowercase letters, digits and _ only',
+    ),
+    email: validation($signup.$email, [required, email]),
+    password: validation($signup.$password)
+        .required()
+        .minLength(10)
+        .check((v) => /\d/.test(v) && /[a-z]/i.test(v), 'Mix letters and digits'),
+    confirm: validation($signup.$confirm).required().matches($signup.$password, 'The passwords differ'),
+    website: validation($signup.$website, [url]),
+    age: validation($signup.$age).required().integer().min(16, 'You must be 16 or older').max(130),
+    postcode: validation($signup.$postcode).pattern(/^\d{4}\s?[A-Z]{2}$/i, 'A Dutch postcode, like 9711 AB'),
+    plan: validation($signup.$plan, [required]),
+    interests: validation(interests).minItems(1).maxItems(5),
+    terms: validation($signup.$terms).required('Accept the terms to continue'),
+})
+
+/** The rules of the single fields in the other specimens. */
+export const $demo = validations({
+    email: validation($s.$email).required('An email address is required').email(),
+    terms: validation($s.$terms).required('Required to continue'),
+})
+
+// `?validate` shows every sign-up error on load, for a screenshot of them.
+if (new URLSearchParams(location.search).has('validate')) $v.$validate()

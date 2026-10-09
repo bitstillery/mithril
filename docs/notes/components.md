@@ -37,6 +37,8 @@ adapter, and `state.$key` replaced it library-wide).
 - **`Dialog` is the native `<dialog>` with `showModal()`**: focus trapping, the top layer and Escape
   are the browser's. The model is the source of truth; every route out of the dialog writes `false`.
   Below 560 px it is a bottom sheet.
+- **Validation is a separate entry** (`@garage44/mithril/validation`, see `validation.md`). A field takes
+  one as its `validation` prop; the `validate` callback it took first was dropped before release.
 
 ## Theme
 

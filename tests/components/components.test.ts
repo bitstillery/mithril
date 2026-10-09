@@ -15,6 +15,7 @@ import {
     normalizeOptions,
     toast,
 } from '../../src/components'
+import {minLength, required, validation, validations} from '../../src/validation'
 import domMock from '../helpers/dom_mock'
 
 import type {Toast} from '../../src/components'
@@ -102,17 +103,52 @@ describe('field model binding', () => {
         expect(seen).toEqual(['a@b.c'])
     })
 
-    test('validation shows only once the field was touched', async () => {
+    test('a validation shows its error once the field was left, not while typing', async () => {
         const model = signal('')
-        const validate = (v: string) => (v ? null : 'Required')
-        m.mount(root, {view: () => m(FieldText, {model, validate})})
+        const v = validation(model).required('Required').email()
+        m.mount(root, {view: () => m(FieldText, {model, validation: v, label: 'Email'})})
         expect(find(root, byClass('m-field__note'))).toBe(null)
+        // Required among the rules marks the field required.
+        expect(find(root, byClass('m-field__required'))).not.toBe(null)
 
         const input = find(root, byTag('input'))
+        input.value = 'ada'
+        fire(input, 'input')
+        await settle()
+        expect(find(root, byClass('m-field__note'))).toBe(null)
+
         fire(input, 'blur')
         await settle()
-        expect(text(find(root, byClass('m-field__note')))).toBe('Required')
+        expect(text(find(root, byClass('m-field__note')))).toBe('Enter a valid email address')
         expect(find(root, byTag('input')).getAttribute('aria-invalid')).toBe('true')
+    })
+
+    test('validating the group shows every field error, and $valid follows the models', async () => {
+        const $s = state({name: '', terms: false})
+        const $v = validations({
+            name: validation($s.$name, [required, minLength(2)]),
+            terms: validation($s.$terms, [required]),
+        })
+        m.mount(root, {
+            view: () =>
+                m('div', [
+                    m(FieldText, {model: $s.$name, validation: $v.name}),
+                    m(FieldCheckbox, {model: $s.$terms, validation: $v.terms}),
+                    m('button', {disabled: !$v.$valid}, 'Save'),
+                ]),
+        })
+        expect(findAll(root, byClass('m-field__note'))).toEqual([])
+        expect(find(root, byTag('button')).getAttribute('disabled')).not.toBe(null)
+
+        expect($v.$validate()).toBe(false)
+        await settle()
+        expect(findAll(root, byClass('m-field__note')).map(text)).toEqual(['This field is required', 'This field is required'])
+
+        $s.name = 'Ada'
+        $s.terms = true
+        await settle()
+        expect(findAll(root, byClass('m-field__note'))).toEqual([])
+        expect(find(root, byTag('button')).getAttribute('disabled')).toBe(null)
     })
 
     test('an explicit error is shown at once and overrides the help', () => {
