@@ -1,5 +1,5 @@
 /**
- * Model validation: `import {validation, validations, required, email} from '@garage44/mithril/validation'`.
+ * Model validation: `import {validation, validations, required, email} from '@bitstillery/mithril/validation'`.
  *
  * `validation(model, rules)` holds the rules for one model and chains more; `validations({...})`
  * gathers a form's into one object that can be checked as a whole. The component library's fields

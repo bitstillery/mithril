@@ -76,7 +76,7 @@ export class ShellDemo extends MithrilComponent {
                 navHeader={
                     <>
                         <span class='demo-logo' />
-                        Garage44
+                        Workspace
                     </>
                 }
                 navFooter={

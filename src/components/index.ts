@@ -1,6 +1,6 @@
 /**
- * The component library: `import {FieldText, Button} from '@garage44/mithril/components'`, and the
- * stylesheet from `@garage44/mithril/components.css`.
+ * The component library: `import {FieldText, Button} from '@bitstillery/mithril/components'`, and the
+ * stylesheet from `@bitstillery/mithril/components.css`.
  *
  * Every component that holds state takes it as `model`, a signal (`state.$key` or `signal(…)`): the
  * view reads it and input writes it, so the component and the rest of the app can never disagree.

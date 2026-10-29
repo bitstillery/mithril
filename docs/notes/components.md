@@ -6,7 +6,7 @@ updated: 2026-10-09
 
 # The component library
 
-`@garage44/mithril/components` and its stylesheet `@garage44/mithril/components.css`. The sandbox in
+`@bitstillery/mithril/components` and its stylesheet `@bitstillery/mithril/components.css`. The sandbox in
 [`examples/components/`](../../examples/components/) shows every component with its model's live value.
 
 ## One interface: `model`
@@ -37,7 +37,7 @@ adapter, and `state.$key` replaced it library-wide).
 - **`Dialog` is the native `<dialog>` with `showModal()`**: focus trapping, the top layer and Escape
   are the browser's. The model is the source of truth; every route out of the dialog writes `false`.
   Below 560 px it is a bottom sheet.
-- **Validation is a separate entry** (`@garage44/mithril/validation`, see `validation.md`). A field takes
+- **Validation is a separate entry** (`@bitstillery/mithril/validation`, see `validation.md`). A field takes
   one as its `validation` prop; the `validate` callback it took first was dropped before release.
 
 ## Theme
@@ -53,7 +53,7 @@ Natively `light-dark()` resolves where it is used and the redeclaration is redun
 nothing, and the lowered output is what ships. Checked 2026-10-09 by rendering the sandbox's pinned
 "A whole form" card in headless Chrome.
 
-The defaults are the Garage44 palette (slate surfaces, orange accent). Re-brand by overriding
+The defaults are a neutral palette (slate surfaces, orange accent). Re-brand by overriding
 tokens on `:root`; the measured contrast pairs are in the comment at the top of `css/tokens.css`,
 and a token change should re-measure them. `--m-text-faint` is under 4.5:1 on purpose and is only
 for placeholders and decoration.

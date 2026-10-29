@@ -1,6 +1,6 @@
 # Components sandbox
 
-Every component in `@garage44/mithril/components`, each with its model's live value and how it's
+Every component in `@bitstillery/mithril/components`, each with its model's live value and how it's
 written.
 
 ```bash

@@ -6,7 +6,7 @@ updated: 2026-10-09
 
 # Model validation
 
-`@garage44/mithril/validation`. `validation(model, rules)` holds one model's rules and chains more
+`@bitstillery/mithril/validation`. `validation(model, rules)` holds one model's rules and chains more
 (`.required().email()`); `validations({...})` gathers a form's into `$v`, whose `$valid`, `$validate()`,
 `$reset()` and `$errors` act on all of them. The component library's fields take an entry as their
 `validation` prop. No DOM, so a server can run the same rules on what it receives.

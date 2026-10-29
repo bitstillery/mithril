@@ -27,7 +27,7 @@ export interface FieldAttrs<T> extends BaseAttrs {
     /** Shown instead of the help at once, and marks the control invalid. Overrides `validation`. */
     error?: string | null | undefined
     /**
-     * The rules for this field, from `@garage44/mithril/validation`: their error shows once the field
+     * The rules for this field, from `@bitstillery/mithril/validation`: their error shows once the field
      * was left, changed or the whole form validated, and `required` among them marks the field required.
      */
     validation?: Validation<T> | undefined

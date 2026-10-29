@@ -701,7 +701,7 @@ applyTheme('dark')                        /* or the whole document */`}
                         subtitle='validation($signal, [rules]) per field, gathered in $v; each field takes its entry as validation, and $v answers for the whole form.'
                         models={{'$v.$valid': () => $v.$valid}}
                         code={`
-import {validation, validations, required, email, minLength} from '@garage44/mithril/validation'
+import {validation, validations, required, email, minLength} from '@bitstillery/mithril/validation'
 
 const $v = validations({
     username: validation($signup.$username, [required, minLength(3)]).pattern(/^[a-z0-9_]+$/),
