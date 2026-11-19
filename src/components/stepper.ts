@@ -16,6 +16,11 @@ export interface StepperAttrs<K extends string> {
     class?: string | undefined
     /** Completed steps become buttons that go back to them. */
     clickable?: boolean | undefined
+    /**
+     * Which steps a press can go to, overriding `clickable`: for a flow whose later steps can be visited
+     * before the earlier ones are done. The current and disabled steps never are.
+     */
+    reachable?: ((key: K, state: StepState) => boolean) | undefined
     /** Which steps are done; by default every step before the current one. */
     completed?: readonly K[] | undefined
     /** Read after a completed step's label, for those who can't see its check: "completed". */
@@ -38,7 +43,7 @@ export function stepStates<K extends string>(steps: ReadonlyArray<{key: K}>, cur
     })
 }
 
-/** Where a person is in a flow of steps; it shows progress, and moves only back through completed steps. */
+/** Where a person is in a flow of steps; it shows progress, and moves back through completed steps or to the reachable ones. */
 export class Stepper<K extends string> extends MithrilComponent<StepperAttrs<K>> {
     view({attrs}: Vnode<StepperAttrs<K>>): Children {
         const states = stepStates(attrs.steps, attrs.model.value, attrs.completed)
@@ -58,7 +63,10 @@ export class Stepper<K extends string> extends MithrilComponent<StepperAttrs<K>>
                         step.description == null ? null : m('span.m-stepper-description', step.description),
                     ]),
                 ]
-                const go = attrs.clickable && done && !step.disabled
+                const go =
+                    state !== 'current' &&
+                    !step.disabled &&
+                    (attrs.reachable ? attrs.reachable(step.key, state) : !!attrs.clickable && done)
                 return m(
                     'li.m-stepper-step',
                     {

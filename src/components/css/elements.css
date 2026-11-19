@@ -879,10 +879,16 @@
 
     /* ── Toasts ───────────────────────────────────────────────────────────────── */
 
+    /* A manual `[popover]`: the UA sheet centres and frames it, which a stack of toasts must not be. */
     .m-toaster {
         position: fixed;
         inset: auto var(--m-space-4) var(--m-space-4) auto;
-        z-index: 1000;
+        overflow: visible;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
         display: flex;
         flex-direction: column;
         gap: var(--m-space-2);

@@ -177,8 +177,14 @@ export class Alert extends MithrilComponent<AlertAttrs> {
 }
 
 /** The ✕ every dismissable thing uses: drawn in CSS, so it never depends on a font having the glyph. */
-export class CloseButton extends MithrilComponent<{onclick: () => void; label?: string}> {
-    view({attrs}: Vnode<{onclick: () => void; label?: string}>): Children {
+export interface CloseButtonAttrs {
+    /** The accessible name; `Close` by default. */
+    label?: string | undefined
+    onclick: () => void
+}
+
+export class CloseButton extends MithrilComponent<CloseButtonAttrs> {
+    view({attrs}: Vnode<CloseButtonAttrs>): Children {
         return m('button.m-close', {type: 'button', 'aria-label': attrs.label ?? 'Close', onclick: attrs.onclick})
     }
 }
@@ -316,6 +322,7 @@ export class Table<R> extends MithrilComponent<TableAttrs<R>> {
 export interface TabItem<K extends string> {
     /** A count or a dot after the label. */
     badge?: Children
+    class?: string | undefined
     /** The panel; leave every `content` out to render only the tab bar and draw the panel yourself. */
     content?: (() => Children) | undefined
     disabled?: boolean | undefined
@@ -355,6 +362,7 @@ export class Tabs<K extends string> extends MithrilComponent<TabsAttrs<K>> {
                     m(
                         'button.m-tabs-tab',
                         {
+                            class: tab.class,
                             key: tab.key,
                             type: 'button',
                             role: 'tab',
@@ -443,11 +451,16 @@ export class Collapse extends MithrilComponent<CollapseAttrs> {
 export interface DialogAttrs {
     class?: string | undefined
     footer?: Children
+    /** Keeps the title for assistive technology only, for a dialog whose content already says what it is. */
+    hideTitle?: boolean | undefined
+    labels?: {close?: string | undefined} | undefined
     /** Keep it open on Escape and backdrop clicks: for a form with unsaved input. */
     modal?: boolean | undefined
     /** Open while true. Escape, the backdrop and the close button write `false`. */
     model: Model<boolean>
     size?: Size | undefined
+    /** Pins the dialog's theme, as `data-theme` does on any element. */
+    theme?: 'light' | 'dark' | undefined
     title: Children
 }
 
@@ -489,6 +502,7 @@ export class Dialog extends MithrilComponent<DialogAttrs> {
                 class: cx('m-dialog', attrs.class),
                 'aria-labelledby': `${this.id}-title`,
                 'data-size': attrs.size ?? 'md',
+                'data-theme': attrs.theme,
                 // Escape: cancel → close; keep the model in step either way.
                 oncancel: (event: Event) => {
                     if (attrs.modal) event.preventDefault()
@@ -505,8 +519,12 @@ export class Dialog extends MithrilComponent<DialogAttrs> {
             attrs.model.value
                 ? m('div.m-dialog-frame', [
                       m('header.m-dialog-head', [
-                          m('h2.m-dialog-title', {id: `${this.id}-title`}, attrs.title),
-                          m(CloseButton, {onclick: close}),
+                          m(
+                              'h2.m-dialog-title',
+                              {class: attrs.hideTitle ? 'm-sr-only' : undefined, id: `${this.id}-title`},
+                              attrs.title,
+                          ),
+                          m(CloseButton, {label: attrs.labels?.close, onclick: close}),
                       ]),
                       m('div.m-dialog-body', children),
                       attrs.footer == null ? null : m('footer.m-dialog-foot', attrs.footer),
@@ -546,11 +564,46 @@ export function dismissToast(model: Model<Toast[]>, id: number): void {
 }
 
 /** Where the toasts in `model` are drawn: mount one per app, anywhere; it positions itself. */
-export class Toaster extends MithrilComponent<{model: Model<Toast[]>}> {
-    view({attrs}: Vnode<{model: Model<Toast[]>}>): Children {
+export interface ToasterAttrs {
+    model: Model<Toast[]>
+}
+
+/**
+ * The toasts, as a manual `[popover]` so they sit in the top layer: anything else would put them
+ * behind an open `Dialog`, which is exactly when a result needs showing. The top layer stacks in the
+ * order elements entered it, so a new toast re-enters it to come out above a dialog opened since.
+ */
+export class Toaster extends MithrilComponent<ToasterAttrs> {
+    private shown = 0
+
+    override oncreate(vnode: Vnode<ToasterAttrs> & {dom?: Element}): void {
+        this.raise(vnode)
+    }
+
+    override onupdate(vnode: Vnode<ToasterAttrs> & {dom?: Element}): void {
+        this.raise(vnode)
+    }
+
+    private raise({attrs, dom}: Vnode<ToasterAttrs> & {dom?: Element}): void {
+        const el = dom as HTMLElement | undefined
+        const count = attrs.model.value.length
+        const before = this.shown
+        this.shown = count
+        if (!el || typeof el.showPopover !== 'function') return
+        const open = el.matches(':popover-open')
+        if (count === 0) {
+            if (open) el.hidePopover()
+        } else if (!open) el.showPopover()
+        else if (count > before) {
+            el.hidePopover()
+            el.showPopover()
+        }
+    }
+
+    view({attrs}: Vnode<ToasterAttrs>): Children {
         return m(
             'div.m-toaster',
-            {'aria-live': 'polite'},
+            {'aria-live': 'polite', popover: 'manual'},
             attrs.model.value.map((t) =>
                 m(
                     'div.m-toast',
@@ -580,6 +633,7 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
 }
 
 export interface ThemeSwitchAttrs {
+    class?: string | undefined
     /** Overrides the three options' names, which are also their tooltips. */
     labels?: Partial<Record<Theme, string>> | undefined
     model: Model<Theme>
@@ -616,7 +670,7 @@ export class ThemeSwitch extends MithrilComponent<ThemeSwitchAttrs> {
     view({attrs}: Vnode<ThemeSwitchAttrs>): Children {
         return m(
             'div.m-theme-switch',
-            {'aria-label': 'Theme', role: 'radiogroup'},
+            {'aria-label': 'Theme', class: attrs.class, role: 'radiogroup'},
             (['light', 'system', 'dark'] as const).map((theme) => {
                 const label = attrs.labels?.[theme] ?? THEME_LABEL[theme]
                 return m(

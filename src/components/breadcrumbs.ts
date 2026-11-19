@@ -1,12 +1,16 @@
 import m, {MithrilComponent} from '../index'
 import {cx} from './core'
 import {Icon} from './icon'
+import {isExternal} from './link'
 
 import type {Children, ComponentVnode as Vnode, Vnode as ElementVnode} from '../render/vnode'
 
 export interface BreadcrumbItem {
+    /** A route path routes inside the app; a URL with a scheme leaves it. */
     href?: string | undefined
     label: Children
+    /** Runs on a press, before any navigation: an app that resets state on going up uses it. */
+    onclick?: ((event: MouseEvent) => void) | undefined
 }
 
 export interface BreadcrumbsAttrs {
@@ -16,6 +20,11 @@ export interface BreadcrumbsAttrs {
     items: ReadonlyArray<BreadcrumbItem>
     /** The `<nav>`'s accessible name. */
     label?: string | undefined
+    /**
+     * Keeps the last item a link when it has an `href`: for a page where going to it again means
+     * something, such as clearing the filters of the list it shows.
+     */
+    linkCurrent?: boolean | undefined
     /** Past this many items, the ones after the first collapse into "…", keeping the last `max - 1`. */
     max?: number | undefined
 }
@@ -69,15 +78,22 @@ export class Breadcrumbs extends MithrilComponent<BreadcrumbsAttrs> {
                     const item = attrs.items[at]!
                     const last = at === count - 1
                     const revealed = at === 1 && this.refocus
-                    const content = last
-                        ? m('span.m-breadcrumbs-current', {'aria-current': 'page'}, item.label)
-                        : item.href == null
-                          ? m(
-                                'span.m-breadcrumbs-text',
-                                {tabindex: revealed ? -1 : undefined, oncreate: revealed ? takeFocus : undefined},
-                                item.label,
-                            )
-                          : m('a.m-breadcrumbs-link', {href: item.href, oncreate: revealed ? takeFocus : undefined}, item.label)
+                    const link = (href: string, extra: Record<string, unknown>) => {
+                        const linkAttrs = {...extra, href, onclick: item.onclick}
+                        return isExternal(href) ? m('a', linkAttrs, item.label) : m(m.route.Link, linkAttrs, item.label)
+                    }
+                    const content =
+                        last && (item.href == null || !attrs.linkCurrent)
+                            ? m('span.m-breadcrumbs-current', {'aria-current': 'page'}, item.label)
+                            : last
+                              ? link(item.href!, {'aria-current': 'page', class: 'm-breadcrumbs-link m-breadcrumbs-current'})
+                              : item.href == null
+                                ? m(
+                                      'span.m-breadcrumbs-text',
+                                      {tabindex: revealed ? -1 : undefined, oncreate: revealed ? takeFocus : undefined},
+                                      item.label,
+                                  )
+                                : link(item.href, {class: 'm-breadcrumbs-link', oncreate: revealed ? takeFocus : undefined})
                     return m('li.m-breadcrumbs-item', {key: at}, [n === 0 ? null : separator(), content])
                 }),
             ),

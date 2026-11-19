@@ -131,6 +131,12 @@ evergreen browser yet.
   panel on the press, before the click arrives; the trigger records on `pointerdown` that it was
   pressed while open, and the click then leaves it closed. A time window instead failed for a quick
   click outside followed by one on the trigger.
+- **The `Toaster` is a manual `[popover]` too**, or toasts land behind an open dialog — exactly when a
+  result needs showing. The top layer stacks in entry order, so a new toast re-enters it to come out
+  above a dialog opened since.
+- **`hover` on a `Popover` is for mouse only**, with a short grace period to cross the gap to the
+  panel; touch and keyboard keep toggling with the trigger, since hover doesn't exist for them.
+- A `Menu` item with a route `href` routes; one with a scheme leaves the app.
 - The combobox's list is `popover="manual"`: it closes when the input loses focus, and mousedown on
   the list is cancelled so focus stays in the input.
 

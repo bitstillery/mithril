@@ -73,6 +73,7 @@ export type {
     Theme,
     ThemeSwitchAttrs,
     Toast,
+    ToasterAttrs,
     Tone,
 } from './elements'
 

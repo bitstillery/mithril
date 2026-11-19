@@ -135,6 +135,12 @@
             }
         }
 
+        &[aria-current='page'] {
+            background: var(--m-selected);
+            color: var(--m-brand-ink);
+            font-weight: var(--m-font-weight-semibold);
+        }
+
         &[data-tone='danger'] {
             color: var(--m-danger-ink);
         }

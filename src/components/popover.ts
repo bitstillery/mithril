@@ -1,6 +1,7 @@
 import m, {MithrilComponent, signal} from '../index'
 import {cx, uid} from './core'
 import {Icon} from './icon'
+import {isExternal} from './link'
 
 import type {Children, ComponentVnode as Vnode} from '../render/vnode'
 import type {Model} from './core'
@@ -147,6 +148,11 @@ function triggerIn(root: HTMLElement | null): HTMLElement | null {
 export interface PopoverAttrs {
     children?: Children
     class?: string | undefined
+    /**
+     * Also opens while a mouse rests on the trigger, and closes shortly after it leaves both trigger and
+     * panel: for navigation menus. Touch and keyboard still toggle it with the trigger.
+     */
+    hover?: boolean | undefined
     /** Names the panel for assistive technology, when nothing inside it does. */
     label?: string | undefined
     matchWidth?: boolean | undefined
@@ -155,6 +161,10 @@ export interface PopoverAttrs {
     offset?: number | undefined
     placement?: Placement | undefined
     role?: 'dialog' | 'menu' | 'listbox' | undefined
+    /** Classes on the floating panel itself, which sits in the top layer rather than inside the root. */
+    panelClass?: string | undefined
+    /** Pins the panel's theme, as `data-theme` does on any element: a dark menu under a dark bar. */
+    theme?: 'light' | 'dark' | undefined
     /** What opens it: usually a `Button`. It gets `aria-expanded` and `aria-controls`. */
     trigger: Children
 }
@@ -182,11 +192,13 @@ export class Popover extends MithrilComponent<PopoverAttrs> {
     }
 
     override onremove(): void {
+        clearTimeout(this.leaveTimer)
         this.floating.hide()
     }
 
     /** The trigger was pressed while the panel was open: light dismiss closes it, the click must not reopen it. */
     private pressedOpen = false
+    private leaveTimer: ReturnType<typeof setTimeout> | undefined
 
     private trigger(): HTMLElement | null {
         return triggerIn(this.root)
@@ -219,6 +231,21 @@ export class Popover extends MithrilComponent<PopoverAttrs> {
             'span',
             {
                 class: cx('m-popover-root', attrs.class),
+                // Pointer events follow the DOM tree, and the panel is the root's child even in the top layer.
+                onpointerenter: (event: PointerEvent & Redrawable) => {
+                    clearTimeout(this.leaveTimer)
+                    if (!attrs.hover || event.pointerType !== 'mouse' || attrs.model.value) {
+                        event.redraw = false
+                        return
+                    }
+                    attrs.model.value = true
+                },
+                onpointerleave: (event: PointerEvent & Redrawable) => {
+                    event.redraw = false
+                    if (!attrs.hover || event.pointerType !== 'mouse') return
+                    // A grace period, so the gap between trigger and panel can be crossed.
+                    this.leaveTimer = setTimeout(close, 250)
+                },
                 onpointerdown: (event: PointerEvent & Redrawable) => {
                     event.redraw = false
                     this.pressedOpen =
@@ -240,6 +267,8 @@ export class Popover extends MithrilComponent<PopoverAttrs> {
                 'div.m-popover',
                 {
                     'aria-label': attrs.label,
+                    class: attrs.panelClass,
+                    'data-theme': attrs.theme,
                     id: this.id,
                     popover: 'auto',
                     role: attrs.role ?? 'dialog',
@@ -344,9 +373,11 @@ export class Tooltip extends MithrilComponent<TooltipAttrs> {
 // ── Menu ─────────────────────────────────────────────────────────────────────
 
 export interface MenuAction {
+    /** The page the menu is on: marked `aria-current` and drawn as selected. */
+    current?: boolean | undefined
     description?: Children
     disabled?: boolean | undefined
-    /** Renders the item as a link. */
+    /** Renders the item as a link: a route path routes inside the app, a URL with a scheme leaves it. */
     href?: string | undefined
     icon?: string | undefined
     label: Children
@@ -429,6 +460,7 @@ export class Menu extends MithrilComponent<MenuAttrs> {
                         ]),
                     ]
                     const shared = {
+                        'aria-current': item.current ? 'page' : undefined,
                         'aria-disabled': item.disabled ? 'true' : undefined,
                         class: 'm-menu-item',
                         'data-tone': item.tone,
@@ -444,9 +476,9 @@ export class Menu extends MithrilComponent<MenuAttrs> {
                             close()
                         },
                     }
-                    return item.href
-                        ? m('a', {...shared, href: item.disabled ? undefined : item.href}, content)
-                        : m('button', {...shared, type: 'button'}, content)
+                    if (!item.href) return m('button', {...shared, type: 'button'}, content)
+                    if (isExternal(item.href)) return m('a', {...shared, href: item.disabled ? undefined : item.href}, content)
+                    return m(m.route.Link, {...shared, disabled: item.disabled, href: item.href}, content)
                 }),
             ),
         })
