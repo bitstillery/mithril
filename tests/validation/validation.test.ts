@@ -156,29 +156,29 @@ describe('validations', () => {
         return {$s, $v}
     }
 
-    test('$valid checks every field without showing anything', () => {
+    test('valid checks every field without showing anything', () => {
         const {$s, $v} = form()
-        expect($v.$valid).toBe(false)
-        expect($v.name.shown).toBe(null)
+        expect($v.valid).toBe(false)
+        expect($v.fields.name.shown).toBe(null)
         Object.assign($s, {name: 'Ada', email: 'ada@example.org', password: 'analytical', confirm: 'analytical'})
-        expect($v.$valid).toBe(true)
+        expect($v.valid).toBe(true)
     })
 
-    test('$validate shows every error and answers; $reset hides them', () => {
+    test('validate shows every error and answers; reset hides them', () => {
         const {$s, $v} = form()
         $s.name = 'Ada'
-        expect($v.$validate()).toBe(false)
-        expect($v.name.shown).toBe(null)
-        expect($v.email.shown).toBe('This field is required')
-        $v.$reset()
-        expect($v.email.shown).toBe(null)
+        expect($v.validate()).toBe(false)
+        expect($v.fields.name.shown).toBe(null)
+        expect($v.fields.email.shown).toBe('This field is required')
+        $v.reset()
+        expect($v.fields.email.shown).toBe(null)
     })
 
-    test('$errors names each field', () => {
+    test('errors names each field', () => {
         const {$s, $v} = form()
         $s.password = 'analytical'
         $s.confirm = 'analytica'
-        expect($v.$errors).toEqual({
+        expect($v.errors).toEqual({
             name: 'This field is required',
             email: 'This field is required',
             password: null,
@@ -186,10 +186,10 @@ describe('validations', () => {
         })
     })
 
-    test('a field may be called valid: the group members are $-prefixed', () => {
+    test('a field may be called valid: the fields sit under fields', () => {
         const $v = validations({valid: validation(signal('x'), [required])})
-        expect($v.valid.valid).toBe(true)
-        expect($v.$valid).toBe(true)
-        expect(Object.keys($v.$fields)).toEqual(['valid'])
+        expect($v.fields.valid.valid).toBe(true)
+        expect($v.valid).toBe(true)
+        expect(Object.keys($v.fields)).toEqual(['valid'])
     })
 })

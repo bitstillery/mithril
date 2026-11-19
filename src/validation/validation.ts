@@ -37,7 +37,7 @@ export class Validation<T = unknown> {
     private readonly rules: Rule<T>[]
     private hasRequired = false
     /**
-     * Whether errors are shown yet. A signal, so `validations().$validate()` marking every field at
+     * Whether errors are shown yet. A signal, so `validations().validate()` marking every field at
      * submit redraws each field that shows one.
      */
     private readonly $touched: Signal<boolean> = signal(false)
@@ -164,57 +164,60 @@ interface Checkable {
 
 type Fields = Record<string, Checkable>
 
-/** What `validations()` adds beside the fields: `$`-prefixed, as `state()`'s own members are, so a field may be called `valid`. */
-export interface ValidationGroupMembers<F extends Fields> {
-    /** Whether every field passes, touched or not: what enables a submit button. */
-    readonly $valid: boolean
-    /** Each field's current error. */
-    readonly $errors: {[K in keyof F]: string | null}
-    /** Shows every field's errors, as a submit does, and returns whether all pass. */
-    $validate(): boolean
-    /** Hides every field's errors again. */
-    $reset(): void
-    /** The fields, for iterating. */
-    readonly $fields: F
-}
+/**
+ * The validations of one form. The fields sit under `fields`, apart from the group's own members, so a
+ * field may be called anything — `valid` included — and no member needs a `$`, which `state()` uses
+ * for a field's signal.
+ */
+export class ValidationGroup<F extends Fields> {
+    readonly fields: F
+    private readonly list: Checkable[]
 
-export type ValidationGroup<F extends Fields> = F & ValidationGroupMembers<F>
+    constructor(fields: F) {
+        this.fields = fields
+        this.list = Object.values(fields)
+    }
+
+    /** Whether every field passes, touched or not: what enables a submit button. */
+    get valid(): boolean {
+        // Every field, not the first failure: each read subscribes the view to that field's model.
+        let valid = true
+        for (const field of this.list) if (!field.valid) valid = false
+        return valid
+    }
+
+    /** Each field's current error. */
+    get errors(): {[K in keyof F]: string | null} {
+        const out = {} as {[K in keyof F]: string | null}
+        for (const key in this.fields) out[key] = this.fields[key]!.error
+        return out
+    }
+
+    /** Shows every field's errors, as a submit does, and returns whether all pass. */
+    validate(): boolean {
+        let valid = true
+        for (const field of this.list) if (!field.touch()) valid = false
+        return valid
+    }
+
+    /** Hides every field's errors again. */
+    reset(): void {
+        for (const field of this.list) field.reset()
+    }
+}
 
 /**
  * The validations of one form, under the names you give them:
  *
- *     const $v = validations({
+ *     const form = validations({
  *         name: validation($s.$name, [required, minLength(2)]),
  *         email: validation($s.$email).required().email(),
  *     })
- *     <FieldText model={$s.$name} validation={$v.name} />
- *     <Button disabled={!$v.$valid}>Save</Button>
+ *     <FieldText model={$s.$name} validation={form.fields.name} />
+ *     <Button disabled={!form.valid}>Save</Button>
  *
- * Reading `$valid` in a view reads every model, so the button redraws as the form is filled in.
+ * Reading `valid` in a view reads every model, so the button redraws as the form is filled in.
  */
 export function validations<F extends Fields>(fields: F): ValidationGroup<F> {
-    const list = Object.values(fields)
-    const members: ValidationGroupMembers<F> = {
-        get $valid() {
-            // Every field, not the first failure: each read subscribes the view to that field's model.
-            let valid = true
-            for (const field of list) if (!field.valid) valid = false
-            return valid
-        },
-        get $errors() {
-            const out = {} as {[K in keyof F]: string | null}
-            for (const key in fields) out[key] = fields[key]!.error
-            return out
-        },
-        $validate() {
-            let valid = true
-            for (const field of list) if (!field.touch()) valid = false
-            return valid
-        },
-        $reset() {
-            for (const field of list) field.reset()
-        },
-        $fields: fields,
-    }
-    return Object.defineProperties({...fields}, Object.getOwnPropertyDescriptors(members)) as ValidationGroup<F>
+    return new ValidationGroup(fields)
 }

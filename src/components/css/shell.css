@@ -6,7 +6,9 @@
 
 @layer mithril.components {
     .m-shell {
-        --m-shell-nav: 260px;
+        --m-shell-nav-width: 260px;
+        --m-shell-rail: 4rem;
+        --m-shell-nav: var(--m-shell-nav-width);
         --m-shell-context: 380px;
         --m-shell-header: 56px;
         --m-shell-drawer-ease: 220ms var(--m-ease);
@@ -20,6 +22,10 @@
         color: var(--m-ink);
         font-family: var(--m-font-sans);
         font-size: var(--m-font-size-md);
+
+        &[data-nav-collapsed] {
+            --m-shell-nav: var(--m-shell-rail);
+        }
     }
 
     .m-shell-grid {
@@ -319,7 +325,7 @@
             inset-block: 0;
             inset-inline-start: 0;
             z-index: 3;
-            width: min(var(--m-shell-nav), 85%);
+            width: min(var(--m-shell-nav-width), 85%);
             border-inline-end: 0;
             box-shadow: var(--m-shadow-4);
             translate: -100% 0;
@@ -523,5 +529,71 @@
         font-size: 0.6875rem;
         font-weight: var(--m-font-weight-bold);
         text-align: center;
+    }
+
+    /* ── The nav collapsed to a rail of icons (wide and medium only) ─────────── */
+
+    .m-shell-collapse {
+        display: inline-grid;
+        place-items: center;
+        width: var(--m-control-height-sm);
+        height: var(--m-control-height-sm);
+        margin-inline-start: auto;
+        padding: 0;
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: none;
+        color: var(--m-ink-muted);
+        cursor: pointer;
+
+        &:hover {
+            background: var(--m-hover);
+            color: var(--m-ink-strong);
+        }
+
+        &:dir(rtl) .m-icon {
+            scale: -1 1;
+        }
+    }
+
+    @container m-shell (width >= 720px) {
+        [data-nav-collapsed] .m-shell-nav {
+            & .m-nav-item {
+                justify-content: center;
+            }
+
+            & .m-nav-item-label,
+            & .m-nav-item-badge,
+            & .m-nav-group-head {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+
+            & .m-nav-group + .m-nav-group {
+                margin-top: var(--m-space-2);
+                padding-top: var(--m-space-2);
+                border-top: 1px solid var(--m-border);
+            }
+
+            & .m-shell-nav-head,
+            & .m-shell-nav-foot {
+                justify-content: center;
+                padding-inline: var(--m-space-1);
+            }
+
+            & .m-shell-collapse {
+                margin-inline-start: 0;
+            }
+        }
+    }
+
+    @container m-shell (width < 720px) {
+        .m-shell-collapse {
+            display: none;
+        }
     }
 }

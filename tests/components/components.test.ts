@@ -129,7 +129,7 @@ describe('field model binding', () => {
         expect(find(root, byTag('input')).getAttribute('aria-invalid')).toBe('true')
     })
 
-    test('validating the group shows every field error, and $valid follows the models', async () => {
+    test('validating the group shows every field error, and valid follows the models', async () => {
         const $s = state({name: '', terms: false})
         const $v = validations({
             name: validation($s.$name, [required, minLength(2)]),
@@ -138,15 +138,15 @@ describe('field model binding', () => {
         m.mount(root, {
             view: () =>
                 m('div', [
-                    m(FieldText, {model: $s.$name, validation: $v.name}),
-                    m(FieldCheckbox, {model: $s.$terms, validation: $v.terms}),
-                    m('button', {disabled: !$v.$valid}, 'Save'),
+                    m(FieldText, {model: $s.$name, validation: $v.fields.name}),
+                    m(FieldCheckbox, {model: $s.$terms, validation: $v.fields.terms}),
+                    m('button', {disabled: !$v.valid}, 'Save'),
                 ]),
         })
         expect(findAll(root, saying)).toEqual([])
         expect(find(root, byTag('button')).getAttribute('disabled')).not.toBe(null)
 
-        expect($v.$validate()).toBe(false)
+        expect($v.validate()).toBe(false)
         await settle()
         expect(findAll(root, saying).map(text)).toEqual(['This field is required', 'This field is required'])
 

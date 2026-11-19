@@ -231,7 +231,7 @@ function forms(): Children {
             >
                 <Grid gap={4} min='15rem'>
                     <FieldText autocomplete='name' label='Name' model={$s.$name} />
-                    <FieldText label='Email' model={$s.$email} type='email' validation={$demo.email} />
+                    <FieldText label='Email' model={$s.$email} type='email' validation={$demo.fields.email} />
                     <FieldText label='Password' model={$s.$password} type='password' help='At least 10 characters' />
                     <FieldText
                         label='Search'
@@ -264,7 +264,7 @@ function forms(): Children {
             >
                 <Stack gap={3}>
                     <FieldCheckbox label='Send me the newsletter' model={$s.$newsletter} />
-                    <FieldCheckbox label='I accept the terms' model={$s.$terms} validation={$demo.terms} />
+                    <FieldCheckbox label='I accept the terms' model={$s.$terms} validation={$demo.fields.terms} />
                     <FieldSwitch help='Push and email' label='Notifications' model={$s.$notifications} />
                 </Stack>
             </Specimen>
@@ -727,29 +727,40 @@ class SignupForm extends MithrilComponent {
             <form
                 onsubmit={(event: SubmitEvent) => {
                     event.preventDefault()
-                    if ($v.$validate()) {
+                    if ($v.validate()) {
                         toast(toasts, {message: `Welcome, ${$signup.username}.`, title: 'Account created', tone: 'success'})
                     }
                 }}
             >
                 <Stack gap={5}>
                     <Grid gap={4} min='15rem'>
-                        <FieldText autocomplete='username' label='Username' model={$signup.$username} validation={$v.username} />
-                        <FieldText autocomplete='email' label='Email' model={$signup.$email} type='email' validation={$v.email} />
+                        <FieldText
+                            autocomplete='username'
+                            label='Username'
+                            model={$signup.$username}
+                            validation={$v.fields.username}
+                        />
+                        <FieldText
+                            autocomplete='email'
+                            label='Email'
+                            model={$signup.$email}
+                            type='email'
+                            validation={$v.fields.email}
+                        />
                         <FieldText
                             autocomplete='new-password'
                             help='10 or more, letters and digits'
                             label='Password'
                             model={$signup.$password}
                             type='password'
-                            validation={$v.password}
+                            validation={$v.fields.password}
                         />
                         <FieldText
                             autocomplete='new-password'
                             label='Repeat password'
                             model={$signup.$confirm}
                             type='password'
-                            validation={$v.confirm}
+                            validation={$v.fields.confirm}
                         />
                         <FieldText
                             help='Optional'
@@ -757,22 +768,22 @@ class SignupForm extends MithrilComponent {
                             model={$signup.$website}
                             placeholder='https://'
                             type='url'
-                            validation={$v.website}
+                            validation={$v.fields.website}
                         />
-                        <FieldNumber label='Age' min={0} model={$signup.$age} plain validation={$v.age} />
+                        <FieldNumber label='Age' min={0} model={$signup.$age} plain validation={$v.fields.age} />
                         <FieldText
                             help='Optional'
                             label='Postcode'
                             model={$signup.$postcode}
                             placeholder='9711 AB'
-                            validation={$v.postcode}
+                            validation={$v.fields.postcode}
                         />
                         <FieldSelect
                             label='Plan'
                             model={$signup.$plan}
                             options={['Free', 'Team', 'Enterprise']}
                             placeholder='Choose a plan…'
-                            validation={$v.plan}
+                            validation={$v.fields.plan}
                         />
                     </Grid>
                     <FieldTags
@@ -780,35 +791,35 @@ class SignupForm extends MithrilComponent {
                         model={interests}
                         placeholder='Add one to five'
                         suggestions={['design', 'performance', 'routing', 'state', 'testing']}
-                        validation={$v.interests}
+                        validation={$v.fields.interests}
                     />
-                    <FieldCheckbox label='I accept the terms' model={$signup.$terms} validation={$v.terms} />
+                    <FieldCheckbox label='I accept the terms' model={$signup.$terms} validation={$v.fields.terms} />
                     <Inline gap={2}>
-                        <Button disabled={!$v.$valid} tone='brand' type='submit' variant='solid'>
+                        <Button disabled={!$v.valid} tone='brand' type='submit' variant='solid'>
                             Create account
                         </Button>
                         <Button
                             onclick={() => {
-                                $v.$validate()
+                                $v.validate()
                             }}
                         >
                             Check everything
                         </Button>
                         <Button
                             onclick={() => {
-                                $v.$reset()
+                                $v.reset()
                             }}
                             variant='ghost'
                         >
                             Hide errors
                         </Button>
-                        {$v.$valid ? (
+                        {$v.valid ? (
                             <Badge dot tone='success'>
                                 Ready to submit
                             </Badge>
                         ) : (
                             <Badge dot tone='warning'>
-                                {Object.values($v.$errors).filter(Boolean).length} to fix
+                                {Object.values($v.errors).filter(Boolean).length} to fix
                             </Badge>
                         )}
                     </Inline>
@@ -828,10 +839,10 @@ const $v = validations({
     confirm: validation($signup.$confirm).required().matches($signup.$password),
 })
 
-<FieldText model={$signup.$email} validation={$v.email} />
-<Button disabled={!$v.$valid}>Create account</Button>
-$v.$validate()   // every error at once, as a submit does`}
-                models={{'$v.$valid': () => $v.$valid}}
+<FieldText model={$signup.$email} validation={$v.fields.email} />
+<Button disabled={!$v.valid}>Create account</Button>
+$v.validate()   // every error at once, as a submit does`}
+                models={{'$v.valid': () => $v.valid}}
                 subtitle='Each field takes its validation; $v answers for the whole form.'
                 title='A form with validation'
             >

@@ -10,6 +10,7 @@ import {
     NavGroup,
     NavItem,
     Shell,
+    ShellCollapseButton,
     ShellMenuButton,
     toast,
 } from '../../../src/components'
@@ -33,6 +34,7 @@ const CHANNELS = [
 ]
 
 export const shell = {
+    navCollapsed: signal(false),
     navOpen: signal(false),
     contextOpen: signal(false),
     navWidth: signal(250),
@@ -59,7 +61,7 @@ function select(account: Account): void {
         active: account.active,
         note: '',
     })
-    $v.$reset()
+    $v.reset()
     shell.contextOpen.value = true
 }
 
@@ -68,8 +70,10 @@ const ROLE_TONE = {admin: 'brand', editor: 'info', viewer: 'neutral'} as const
 export class ShellDemo extends MithrilComponent {
     view(): Children {
         const selected = shell.selected.value
+        const collapsed = shell.navCollapsed.value
         return (
             <Shell
+                navCollapsed={shell.navCollapsed}
                 navOpen={shell.navOpen}
                 contextOpen={shell.contextOpen}
                 navWidth={shell.navWidth}
@@ -77,17 +81,22 @@ export class ShellDemo extends MithrilComponent {
                 navHeader={
                     <>
                         <span class='demo-logo' />
-                        Workspace
+                        {collapsed ? null : 'Workspace'}
                     </>
                 }
                 navFooter={
-                    <>
-                        <span class='demo-avatar'>AL</span>
-                        <span style='flex: 1'>Ada Lovelace</span>
-                        <Badge tone='success' dot>
-                            On
-                        </Badge>
-                    </>
+                    collapsed ? (
+                        <ShellCollapseButton model={shell.navCollapsed} />
+                    ) : (
+                        <>
+                            <span class='demo-avatar'>AL</span>
+                            <span style='flex: 1'>Ada Lovelace</span>
+                            <Badge tone='success' dot>
+                                On
+                            </Badge>
+                            <ShellCollapseButton model={shell.navCollapsed} />
+                        </>
+                    )
                 }
                 nav={[
                     <NavGroup
@@ -98,6 +107,7 @@ export class ShellDemo extends MithrilComponent {
                         {CHANNELS.map((channel) => (
                             <NavItem
                                 icon={<Icon name='menu' />}
+                                title={`# ${channel.id}`}
                                 active={shell.channel.value === channel.id}
                                 badge={channel.unread || undefined}
                                 onclick={() => {
@@ -112,6 +122,7 @@ export class ShellDemo extends MithrilComponent {
                         {accounts.map((account) => (
                             <NavItem
                                 icon={<span class='demo-dot' data-on={account.active ? '' : undefined} />}
+                                title={account.name}
                                 muted={!account.active}
                                 onclick={() => select(account)}
                             >
@@ -140,8 +151,8 @@ export class ShellDemo extends MithrilComponent {
                 context={
                     selected ? (
                         <div class='guide-stack'>
-                            <FieldText model={draft.$name} validation={$v.name} label='Name' />
-                            <FieldText model={draft.$email} validation={$v.email} type='email' label='Email' />
+                            <FieldText model={draft.$name} validation={$v.fields.name} label='Name' />
+                            <FieldText model={draft.$email} validation={$v.fields.email} type='email' label='Email' />
                             <FieldSelect<Role> model={draft.$role} label='Role' options={['admin', 'editor', 'viewer']} />
                             <FieldSwitch model={draft.$active} label='Active' help='A disabled account can’t sign in' />
                             <FieldTextarea model={draft.$note} label='Note' autosize placeholder='Only operators see this' />
@@ -162,9 +173,9 @@ export class ShellDemo extends MithrilComponent {
                     <Button
                         tone='brand'
                         variant='solid'
-                        disabled={!$v.$valid}
+                        disabled={!$v.valid}
                         onclick={() => {
-                            if (!$v.$validate() || !selected) return
+                            if (!$v.validate() || !selected) return
                             Object.assign(selected, {name: draft.name, role: draft.role, active: draft.active})
                             shell.contextOpen.value = false
                             toast(toasts, {tone: 'success', message: `${draft.name} saved`})

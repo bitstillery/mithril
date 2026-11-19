@@ -167,8 +167,9 @@
             }
         }
 
-        /* A toggle that is on, whatever its variant: the attribute twice outranks a variant. */
-        &[aria-pressed='true'][aria-pressed] {
+        /* A toggle that is on, or a link to the page showing, whatever its variant: the attribute twice outranks a variant. */
+        &[aria-pressed='true'][aria-pressed],
+        &[aria-current='page'][aria-current] {
             --m-button-bg: var(--m-selected);
             --m-button-bg-hover: var(--m-selected);
             --m-button-ink: var(--m-brand-ink);
@@ -211,6 +212,30 @@
         @media (forced-colors: active) {
             border-color: ButtonText;
         }
+    }
+
+    /* Over the icon's corner, so an icon-only button keeps its square. */
+    .m-button-badge {
+        position: absolute;
+        inset-block-start: -0.35em;
+        inset-inline-end: -0.35em;
+        display: inline-grid;
+        place-items: center;
+        min-width: 1.4em;
+        height: 1.4em;
+        padding-inline: 0.3em;
+        border-radius: var(--m-radius-full);
+        background: var(--m-brand);
+        color: var(--m-on-brand);
+        font-size: var(--m-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        font-weight: var(--m-font-weight-semibold);
+        line-height: 1;
+        pointer-events: none;
+    }
+
+    .m-button:has(> .m-button-badge) {
+        position: relative;
     }
 
     .m-button-group {

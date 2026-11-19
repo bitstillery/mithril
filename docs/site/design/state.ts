@@ -156,4 +156,4 @@ export const $demo = validations({
     terms: validation($s.$terms).required('Required to continue'),
 })
 
-if (query.has('validate')) $v.$validate()
+if (query.has('validate')) $v.validate()

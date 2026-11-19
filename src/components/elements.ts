@@ -1,6 +1,7 @@
 import m, {MithrilComponent} from '../index'
 import {cx, uid} from './core'
 import {Icon} from './icon'
+import {isExternal} from './link'
 
 import type {Children, ComponentVnode as Vnode} from '../render/vnode'
 import type {BaseAttrs, Model} from './core'
@@ -20,6 +21,12 @@ export interface ButtonAttrs extends BaseAttrs {
     'aria-label'?: string | undefined
     /** Focused when a `Dialog` around it opens. */
     autofocus?: boolean | undefined
+    /** A count or a dot over the icon of an `iconOnly` button: items in a cart, active filters. */
+    badge?: Children
+    /** With an `href`: the page it leads to is showing, as in a row of tab-like links. */
+    current?: boolean | undefined
+    /** For a button that shows and hides something: `aria-expanded`. */
+    expanded?: boolean | undefined
     /** Renders an `<a>` instead. */
     href?: string | undefined
     /** An icon name from the registry, or any content, before the label. */
@@ -32,6 +39,8 @@ export interface ButtonAttrs extends BaseAttrs {
     /** Makes it a toggle button: `aria-pressed`, drawn as selected while true. */
     pressed?: boolean | undefined
     size?: Size | undefined
+    /** `-1` takes it out of the tab order, for a control the keyboard reaches another way. */
+    tabindex?: number | undefined
     target?: string | undefined
     title?: string | undefined
     /** The colour; `neutral` by default. */
@@ -48,31 +57,34 @@ export class Button extends MithrilComponent<ButtonAttrs> {
     view({attrs, children}: Vnode<ButtonAttrs>): Children {
         const busy = !!attrs.loading
         const icon = typeof attrs.icon === 'string' ? m(Icon, {name: attrs.icon}) : attrs.icon
-        return m(
-            attrs.href ? 'a' : 'button',
-            {
-                'aria-busy': busy ? 'true' : undefined,
-                'aria-disabled': attrs.href && attrs.disabled ? 'true' : undefined,
-                'aria-label': attrs['aria-label'],
-                'aria-pressed': attrs.pressed == null ? undefined : attrs.pressed ? 'true' : 'false',
-                autofocus: attrs.autofocus,
-                class: cx('m-button', attrs.class),
-                'data-icon-only': attrs.iconOnly ? '' : undefined,
-                'data-size': attrs.size ?? 'md',
-                'data-tone': attrs.tone ?? 'neutral',
-                'data-variant': attrs.variant ?? 'outline',
-                disabled: attrs.href ? undefined : attrs.disabled || busy,
-                href: attrs.href && !attrs.disabled ? attrs.href : undefined,
-                id: attrs.id,
-                onclick: attrs.onclick,
-                rel: attrs.target === '_blank' ? 'noopener noreferrer' : undefined,
-                target: attrs.target,
-                title: attrs.title,
-                type: attrs.href ? undefined : (attrs.type ?? 'button'),
-            },
-            busy ? m('span.m-spinner', {'aria-hidden': 'true', 'data-size': 'sm'}) : icon,
-            attrs.iconOnly ? null : children,
-        )
+        const props = {
+            'aria-busy': busy ? 'true' : undefined,
+            'aria-disabled': attrs.href && attrs.disabled ? 'true' : undefined,
+            'aria-label': attrs['aria-label'],
+            'aria-pressed': attrs.pressed == null ? undefined : attrs.pressed ? 'true' : 'false',
+            autofocus: attrs.autofocus,
+            class: cx('m-button', attrs.class),
+            'data-icon-only': attrs.iconOnly ? '' : undefined,
+            'data-size': attrs.size ?? 'md',
+            'data-tone': attrs.tone ?? 'neutral',
+            'data-variant': attrs.variant ?? 'outline',
+            disabled: attrs.href ? undefined : attrs.disabled || busy,
+            href: attrs.href && !attrs.disabled ? attrs.href : undefined,
+            id: attrs.id,
+            onclick: attrs.onclick,
+            rel: attrs.target === '_blank' ? 'noopener noreferrer' : undefined,
+            tabindex: attrs.tabindex,
+            target: attrs.target,
+            title: attrs.title,
+            type: attrs.href ? undefined : (attrs.type ?? 'button'),
+        }
+        const lead = busy ? m('span.m-spinner', {'aria-hidden': 'true', 'data-size': 'sm'}) : icon
+        const badge = attrs.badge == null ? null : m('span.m-button-badge', attrs.badge)
+        const label = attrs.iconOnly ? null : children
+        if (!attrs.href) return m('button', props, lead, badge, label)
+        // A route path routes inside the app, as a `Link` does; a URL with a scheme is a plain anchor.
+        if (isExternal(attrs.href)) return m('a', props, lead, badge, label)
+        return m(m.route.Link, {...props, disabled: attrs.disabled, href: attrs.href}, lead, badge, label)
     }
 }
 
@@ -109,9 +121,21 @@ export class Badge extends MithrilComponent<BadgeAttrs> {
     }
 }
 
-export class Spinner extends MithrilComponent<{size?: Size; label?: string}> {
-    view({attrs}: Vnode<{size?: Size; label?: string}>): Children {
-        return m('span.m-spinner', {role: 'status', 'aria-label': attrs.label ?? 'Loading', 'data-size': attrs.size ?? 'md'})
+export interface SpinnerAttrs {
+    class?: string | undefined
+    /** The accessible name; `Loading` by default. */
+    label?: string | undefined
+    size?: Size | undefined
+}
+
+export class Spinner extends MithrilComponent<SpinnerAttrs> {
+    view({attrs}: Vnode<SpinnerAttrs>): Children {
+        return m('span', {
+            'aria-label': attrs.label ?? 'Loading',
+            class: cx('m-spinner', attrs.class),
+            'data-size': attrs.size ?? 'md',
+            role: 'status',
+        })
     }
 }
 

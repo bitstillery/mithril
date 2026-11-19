@@ -165,4 +165,11 @@
         margin: var(--m-space-1) calc(-1 * var(--m-space-1));
         background: var(--m-border);
     }
+
+    /* A disabled control receives no pointer events, so the tooltip explaining why would never show:
+       the pointer passes through to the root, which listens. */
+    .m-tooltip-root > :disabled,
+    .m-tooltip-root > [aria-disabled='true'] {
+        pointer-events: none;
+    }
 }

@@ -66,6 +66,7 @@ export type {
     DialogAttrs,
     ProgressAttrs,
     Size,
+    SpinnerAttrs,
     TabItem,
     TableAttrs,
     TableSort,
@@ -107,8 +108,8 @@ export type {IconAttrs, IconDefinition} from './icon'
 export {Floating, Menu, Popover, Tooltip, place} from './popover'
 export type {FloatingOptions, MenuAction, MenuAttrs, MenuItem, Placement, PopoverAttrs, Side, TooltipAttrs} from './popover'
 
-export {NavGroup, NavItem, Shell, ShellMenuButton} from './shell'
-export type {NavGroupAttrs, NavItemAttrs, ShellAttrs} from './shell'
+export {NavGroup, NavItem, Shell, ShellCollapseButton, ShellMenuButton} from './shell'
+export type {NavGroupAttrs, NavItemAttrs, ShellAttrs, ShellCollapseButtonAttrs} from './shell'
 
 export {Link, isCurrent, isExternal} from './link'
 export type {LinkAttrs} from './link'

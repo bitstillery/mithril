@@ -113,7 +113,8 @@ style both.
 
 `Button` combines a `variant` (emphasis: `solid`, `soft`, `outline`, `ghost`, `link`) with a `tone`
 (colour) freely; each variant only sets `--m-button-*`, and one rule draws them. `pressed` makes a
-toggle, and outranks every variant.
+toggle, and outranks every variant. With an `href` it is an anchor that routes inside the app
+for a route path, as `Link` does, so a button-styled link never reloads the page.
 
 Focus is an `outline`, never a `box-shadow`: forced-colours mode drops shadows.
 
@@ -160,6 +161,11 @@ and a context panel right, for whatever main has selected. `NavGroup` and `NavIt
 - **Three arrangements:** ≥ 1100 px nav | main | context; 720–1099 the context slides over main
   behind a scrim; < 720 main alone, nav and context as drawers. The numbers live in both `shell.css`
   and `shell.ts` (`NARROW`).
+- **The nav can collapse to a rail of icons** (`navCollapsed`, `ShellCollapseButton`) on wide and
+  medium layouts; the labels stay for assistive technology, and a `NavItem`'s `title` gives them to
+  a pointer. The narrow layout's drawer ignores it and shows the whole nav, since a drawer is
+  opened to be read. The rail is a width (`--m-shell-rail`), not a second nav, so the app's items
+  render once.
 - **Open state and widths are models**: `navOpen`, `contextOpen`, `navWidth`/`contextWidth` (draggable
   edges). A closed context stays in the tree, `inert`, so it can slide out.
 

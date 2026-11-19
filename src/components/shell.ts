@@ -1,6 +1,7 @@
 import m, {MithrilComponent} from '../index'
 import {cx} from './core'
 import {CloseButton} from './elements'
+import {Icon} from './icon'
 
 import type {Children, ComponentVnode as Vnode} from '../render/vnode'
 import type {Model} from './core'
@@ -18,7 +19,8 @@ import type {Model} from './core'
  *   narrow  (< 720)      main                      nav and context are drawers over main
  *
  * Which panels are open is the app's, as `model`s: `navOpen` only means anything where the nav is a
- * drawer, `contextOpen` everywhere. Widths are models too, so a dragged width can live in a Store.
+ * drawer, `contextOpen` everywhere, and `navCollapsed` only where the nav is a column, which it then
+ * narrows to a rail of icons. Widths are models too, so a dragged width can live in a Store.
  */
 
 export interface ShellAttrs {
@@ -43,6 +45,12 @@ export interface ShellAttrs {
     navFooter?: Children
     /** Above the nav's content: the app's name, a workspace switcher. */
     navHeader?: Children
+    /**
+     * Narrows the nav to a rail of icons on wide and medium layouts, labels kept for assistive
+     * technology; give each `NavItem` a `title` so a pointer can read it too. The drawer of the narrow
+     * layout always shows the whole nav.
+     */
+    navCollapsed?: Model<boolean> | undefined
     navLabel?: string | undefined
     /** Whether the nav drawer is open, where it is one. Without it the narrow layout has no nav. */
     navOpen?: Model<boolean> | undefined
@@ -76,8 +84,9 @@ export class Shell extends MithrilComponent<ShellAttrs> {
         const closeContext = () => {
             if (attrs.contextOpen) attrs.contextOpen.value = false
         }
+        const collapsed = attrs.navCollapsed?.value ?? false
         const style = [
-            attrs.navWidth ? `--m-shell-nav: ${attrs.navWidth.value}px` : '',
+            attrs.navWidth ? `--m-shell-nav-width: ${attrs.navWidth.value}px` : '',
             attrs.contextWidth ? `--m-shell-context: ${attrs.contextWidth.value}px` : '',
         ]
             .filter(Boolean)
@@ -88,6 +97,7 @@ export class Shell extends MithrilComponent<ShellAttrs> {
             {
                 class: cx('m-shell', attrs.class),
                 style: style || undefined,
+                'data-nav-collapsed': collapsed ? '' : undefined,
                 'data-nav-open': navOpen ? '' : undefined,
                 'data-context-open': contextOpen ? '' : undefined,
                 onkeydown: (event: KeyboardEvent) => {
@@ -113,7 +123,7 @@ export class Shell extends MithrilComponent<ShellAttrs> {
                     attrs.navHeader == null ? null : m('div.m-shell-nav-head', attrs.navHeader),
                     m('div.m-shell-scroll', attrs.nav),
                     attrs.navFooter == null ? null : m('div.m-shell-nav-foot', attrs.navFooter),
-                    attrs.navWidth
+                    attrs.navWidth && !collapsed
                         ? m(ResizeHandle, {model: attrs.navWidth, edge: 'end', ...NAV_WIDTH, label: 'Resize navigation'})
                         : null,
                 ),
@@ -241,6 +251,33 @@ export class ShellMenuButton extends MithrilComponent<{model: Model<boolean>; la
     }
 }
 
+export interface ShellCollapseButtonAttrs {
+    labels?: {collapse?: string | undefined; expand?: string | undefined} | undefined
+    /** The same model as the shell's `navCollapsed`. */
+    model: Model<boolean>
+}
+
+/** Narrows the nav to its rail and back; hidden where the nav is a drawer. Put it in `navFooter` or `navHeader`. */
+export class ShellCollapseButton extends MithrilComponent<ShellCollapseButtonAttrs> {
+    view({attrs}: Vnode<ShellCollapseButtonAttrs>): Children {
+        const collapsed = attrs.model.value
+        return m(
+            'button.m-shell-collapse',
+            {
+                'aria-expanded': collapsed ? 'false' : 'true',
+                'aria-label': collapsed
+                    ? (attrs.labels?.expand ?? 'Expand navigation')
+                    : (attrs.labels?.collapse ?? 'Collapse navigation'),
+                type: 'button',
+                onclick: () => {
+                    attrs.model.value = !collapsed
+                },
+            },
+            m(Icon, {name: collapsed ? 'chevrons-right' : 'chevrons-left'}),
+        )
+    }
+}
+
 // ── Navigation content ───────────────────────────────────────────────────────
 
 export interface NavGroupAttrs {
@@ -289,6 +326,8 @@ export interface NavItemAttrs {
     /** Dimmed: archived, offline, muted. */
     muted?: boolean | undefined
     onclick?: ((event: MouseEvent) => unknown) | undefined
+    /** Shown on hover: the label, for a nav collapsed to its rail. */
+    title?: string | undefined
 }
 
 export class NavItem extends MithrilComponent<NavItemAttrs> {
@@ -302,6 +341,7 @@ export class NavItem extends MithrilComponent<NavItemAttrs> {
                 href: attrs.href,
                 type: attrs.href ? undefined : 'button',
                 onclick: attrs.onclick,
+                title: attrs.title,
                 'aria-current': attrs.active ? 'page' : undefined,
                 'data-unread': unread ? '' : undefined,
                 'data-muted': attrs.muted ? '' : undefined,

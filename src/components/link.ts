@@ -22,8 +22,8 @@ export interface LinkAttrs {
     params?: Record<string, unknown> | undefined
     target?: string | undefined
     title?: string | undefined
-    /** The colour; the brand's by default. */
-    tone?: Tone | undefined
+    /** The colour; the brand's by default, `inherit` for the text around it (a link that is a whole card or row). */
+    tone?: Tone | 'inherit' | undefined
 }
 
 const SCHEME = /^([a-z][a-z\d+.-]*:|\/\/)/i

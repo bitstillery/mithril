@@ -62,7 +62,7 @@ export function uid(prefix = 'm'): string {
 
 /**
  * What every field shares: its id, and the link to its validation. Whether the field was touched lives
- * on the validation, not here, so `$v.$validate()` at submit can show every field's error at once.
+ * on the validation, not here, so `form.validate()` at submit can show every field's error at once.
  */
 export abstract class FieldComponent<T, A extends FieldAttrs<T> = FieldAttrs<T>> extends MithrilComponent<A> {
     protected id = ''

@@ -6,8 +6,8 @@
  * take one as their `validation` prop. Nothing here depends on the DOM, so a server can run the same
  * rules on what it receives.
  */
-export {Validation, validation, validations} from './validation'
-export type {Source, ValidationGroup, ValidationGroupMembers} from './validation'
+export {Validation, ValidationGroup, validation, validations} from './validation'
+export type {Source} from './validation'
 export {
     check,
     email,

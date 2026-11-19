@@ -290,11 +290,20 @@ export class Popover extends MithrilComponent<PopoverAttrs> {
 
 export interface TooltipAttrs {
     class?: string | undefined
-    /** What the tooltip says. Keep it to a phrase: a tooltip can't hold a link or a button. */
+    /**
+     * What the tooltip says. Keep it to a phrase: a tooltip can't hold a link or a button. Empty
+     * (`null`, `''`, `false`) means no tooltip, so a conditional one needs no second branch.
+     */
     content: Children
     /** Milliseconds of hovering before it shows; focus shows it at once. */
     delay?: number | undefined
+    /** Classes on the bubble, which sits in the top layer: a wider one for a longer explanation. */
+    panelClass?: string | undefined
     placement?: Placement | undefined
+}
+
+function isEmpty(content: Children): boolean {
+    return content == null || content === '' || content === false || (Array.isArray(content) && content.length === 0)
 }
 
 /**
@@ -313,7 +322,20 @@ export class Tooltip extends MithrilComponent<TooltipAttrs> {
 
     override oncreate(vnode: Vnode<TooltipAttrs> & {dom?: Element}): void {
         this.root = (vnode.dom as HTMLElement | undefined) ?? null
-        triggerIn(this.root)?.setAttribute('aria-describedby', this.id)
+        this.describe(vnode.attrs)
+    }
+
+    override onupdate(vnode: Vnode<TooltipAttrs>): void {
+        this.describe(vnode.attrs)
+    }
+
+    /** Links the trigger to the bubble while there is something to say, and unlinks it otherwise. */
+    private describe(attrs: TooltipAttrs): void {
+        const trigger = triggerIn(this.root)
+        if (isEmpty(attrs.content)) {
+            trigger?.removeAttribute('aria-describedby')
+            this.hide()
+        } else trigger?.setAttribute('aria-describedby', this.id)
     }
 
     override onremove(): void {
@@ -323,6 +345,7 @@ export class Tooltip extends MithrilComponent<TooltipAttrs> {
 
     private show(attrs: TooltipAttrs, delay: number): void {
         clearTimeout(this.timer)
+        if (isEmpty(attrs.content)) return
         this.timer = setTimeout(() => {
             const panel = this.root?.querySelector<HTMLElement>(':scope > .m-tooltip')
             if (this.root && panel) this.floating.show(this.root, panel, {placement: attrs.placement ?? 'top'})
@@ -365,7 +388,9 @@ export class Tooltip extends MithrilComponent<TooltipAttrs> {
                 },
             },
             children,
-            m('div.m-tooltip', {id: this.id, popover: 'manual', role: 'tooltip'}, attrs.content),
+            isEmpty(attrs.content)
+                ? null
+                : m('div.m-tooltip', {class: attrs.panelClass, id: this.id, popover: 'manual', role: 'tooltip'}, attrs.content),
         )
     }
 }
