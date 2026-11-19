@@ -51,6 +51,8 @@ function findAll(node: any, match: (el: any) => boolean, out: any[] = []): any[]
 
 const byClass = (name: string) => (el: any) => (el.className ?? '').split(' ').includes(name)
 const byTag = (tag: string) => (el: any) => el.nodeName === tag.toUpperCase()
+/** Notes with something to say; a field that can show an error keeps an empty one for the space. */
+const saying = (el: any) => byClass('m-field-note')(el) && el.getAttribute('aria-hidden') !== 'true'
 
 function fire(el: any, type: string): void {
     const event = $window.document.createEvent('HTMLEvents')
@@ -111,19 +113,19 @@ describe('field model binding', () => {
         const model = signal('')
         const v = validation(model).required('Required').email()
         m.mount(root, {view: () => m(FieldText, {model, validation: v, label: 'Email'})})
-        expect(find(root, byClass('m-field__note'))).toBe(null)
+        expect(find(root, saying)).toBe(null)
         // Required among the rules marks the field required.
-        expect(find(root, byClass('m-field__required'))).not.toBe(null)
+        expect(find(root, byClass('m-field-required'))).not.toBe(null)
 
         const input = find(root, byTag('input'))
         input.value = 'ada'
         fire(input, 'input')
         await settle()
-        expect(find(root, byClass('m-field__note'))).toBe(null)
+        expect(find(root, saying)).toBe(null)
 
         fire(input, 'blur')
         await settle()
-        expect(text(find(root, byClass('m-field__note')))).toBe('Enter a valid email address')
+        expect(text(find(root, saying))).toBe('Enter a valid email address')
         expect(find(root, byTag('input')).getAttribute('aria-invalid')).toBe('true')
     })
 
@@ -141,23 +143,23 @@ describe('field model binding', () => {
                     m('button', {disabled: !$v.$valid}, 'Save'),
                 ]),
         })
-        expect(findAll(root, byClass('m-field__note'))).toEqual([])
+        expect(findAll(root, saying)).toEqual([])
         expect(find(root, byTag('button')).getAttribute('disabled')).not.toBe(null)
 
         expect($v.$validate()).toBe(false)
         await settle()
-        expect(findAll(root, byClass('m-field__note')).map(text)).toEqual(['This field is required', 'This field is required'])
+        expect(findAll(root, saying).map(text)).toEqual(['This field is required', 'This field is required'])
 
         $s.name = 'Ada'
         $s.terms = true
         await settle()
-        expect(findAll(root, byClass('m-field__note'))).toEqual([])
+        expect(findAll(root, saying)).toEqual([])
         expect(find(root, byTag('button')).getAttribute('disabled')).toBe(null)
     })
 
     test('an explicit error is shown at once and overrides the help', () => {
         m.mount(root, {view: () => m(FieldText, {model: signal(''), help: 'Help', error: 'Taken'})})
-        expect(text(find(root, byClass('m-field__note')))).toBe('Taken')
+        expect(text(find(root, saying))).toBe('Taken')
     })
 
     test('FieldCheckbox writes checked', () => {
@@ -179,7 +181,7 @@ describe('field model binding', () => {
 
         model.value = 9
         m.redraw.sync()
-        const [, increase] = findAll(root, byClass('m-input__step'))
+        const [, increase] = findAll(root, byClass('m-input-step'))
         fire(increase, 'click')
         fire(increase, 'click')
         expect(model.value).toBe(10)
@@ -220,7 +222,7 @@ describe('field model binding', () => {
         const model = signal(['a'])
         const before = model.value
         m.mount(root, {view: () => m(FieldTags, {model})})
-        fire(find(root, byClass('m-tag__remove')), 'click')
+        fire(find(root, byClass('m-tag-remove')), 'click')
         expect(model.value).toEqual([])
         expect(model.value).not.toBe(before)
     })
@@ -239,22 +241,22 @@ describe('element models', () => {
                     ],
                 }),
         })
-        expect(text(find(root, byClass('m-tabs__panel')))).toBe('panel a')
-        const [, b] = findAll(root, byClass('m-tabs__tab'))
+        expect(text(find(root, byClass('m-tabs-panel')))).toBe('panel a')
+        const [, b] = findAll(root, byClass('m-tabs-tab'))
         fire(b, 'click')
         expect(model.value).toBe('b')
         await settle()
-        expect(text(find(root, byClass('m-tabs__panel')))).toBe('panel b')
+        expect(text(find(root, byClass('m-tabs-panel')))).toBe('panel b')
     })
 
     test('Collapse renders its body only while the model is true', async () => {
         const model = signal(false)
         m.mount(root, {view: () => m(Collapse, {model, title: 'More'}, 'body')})
-        expect(find(root, byClass('m-collapse__body'))).toBe(null)
-        fire(find(root, byClass('m-collapse__toggle')), 'click')
+        expect(find(root, byClass('m-collapse-body'))).toBe(null)
+        fire(find(root, byClass('m-collapse-toggle')), 'click')
         expect(model.value).toBe(true)
         await settle()
-        expect(text(find(root, byClass('m-collapse__body')))).toBe('body')
+        expect(text(find(root, byClass('m-collapse-body')))).toBe('body')
     })
 
     test('toast adds to the model and dismissToast removes it', () => {
@@ -301,7 +303,7 @@ describe('Shell', () => {
         expect(shell.getAttribute('data-context-open')).toBe('')
         expect(shell.getAttribute('data-nav-open')).toBe(null)
 
-        fire(find(root, byClass('m-shell__menu')), 'click')
+        fire(find(root, byClass('m-shell-menu')), 'click')
         expect(navOpen.value).toBe(true)
         contextOpen.value = false
         await settle()
@@ -325,7 +327,7 @@ describe('Shell', () => {
 
     test('the scrim closes the drawers', () => {
         const {navOpen} = mount(signal(true), signal(false))
-        fire(find(root, byClass('m-shell__scrim')), 'click')
+        fire(find(root, byClass('m-shell-scrim')), 'click')
         expect(navOpen.value).toBe(false)
     })
 
@@ -333,7 +335,7 @@ describe('Shell', () => {
         const open = signal(true)
         m.mount(root, {view: () => m(NavGroup, {title: 'Channels', model: open}, m(NavItem, {badge: 3}, 'general'))})
         expect(find(root, byClass('m-nav-item')).getAttribute('data-unread')).toBe('')
-        fire(find(root, byClass('m-nav-group__title')), 'click')
+        fire(find(root, byClass('m-nav-group-title')), 'click')
         expect(open.value).toBe(false)
         await settle()
         expect(find(root, byClass('m-nav-item'))).toBe(null)

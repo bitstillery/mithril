@@ -1,0 +1,162 @@
+/* Icons, and everything that floats: popover, tooltip, menu. */
+
+@layer mithril.components {
+    .m-icon {
+        flex: none;
+        width: 1em;
+        height: 1em;
+        vertical-align: -0.125em;
+
+        &[data-size='sm'] {
+            width: var(--m-icon-size-sm);
+            height: var(--m-icon-size-sm);
+        }
+
+        &[data-size='md'] {
+            width: var(--m-icon-size-md);
+            height: var(--m-icon-size-md);
+        }
+
+        &[data-size='lg'] {
+            width: var(--m-icon-size-lg);
+            height: var(--m-icon-size-lg);
+        }
+    }
+
+    /* The root is the anchor: its box is the trigger's, as the panel sits in the top layer. */
+    .m-popover-root,
+    .m-tooltip-root {
+        display: inline-flex;
+        vertical-align: middle;
+    }
+
+    /* A `[popover]` is centred by the UA sheet; `place()` sets top and left instead. */
+    .m-popover,
+    .m-tooltip {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        color: var(--m-ink);
+        font-family: var(--m-font-sans);
+        font-size: var(--m-font-size-sm);
+        line-height: var(--m-line-height);
+    }
+
+    .m-popover {
+        min-width: 10rem;
+        max-width: min(28rem, calc(100vw - 2 * var(--m-space-2)));
+        max-height: min(28rem, calc(100dvh - 2 * var(--m-space-2)));
+        padding: var(--m-space-1);
+        overflow: auto;
+        border: var(--m-border-width) solid var(--m-border);
+        border-radius: var(--m-radius-md);
+        background: var(--m-surface-overlay);
+        box-shadow: var(--m-shadow-3);
+        overscroll-behavior: contain;
+
+        &:popover-open {
+            animation: m-float-in var(--m-duration) var(--m-ease-out);
+        }
+
+        &[role='dialog'] {
+            padding: var(--m-space-4);
+        }
+    }
+
+    .m-tooltip {
+        max-width: 18rem;
+        padding: var(--m-space-1) var(--m-space-2);
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: var(--m-ink-strong);
+        color: var(--m-surface-card);
+        font-size: var(--m-font-size-xs);
+        font-weight: var(--m-font-weight-medium);
+        box-shadow: var(--m-shadow-2);
+        pointer-events: none;
+
+        &:popover-open {
+            animation: m-float-in var(--m-duration-fast) var(--m-ease-out);
+        }
+
+        @media (forced-colors: active) {
+            border: 1px solid CanvasText;
+        }
+    }
+
+    @keyframes m-float-in {
+        from {
+            opacity: 0;
+            scale: 0.97;
+        }
+    }
+
+    /* ── Menu ── */
+
+    .m-menu {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .m-menu-item {
+        display: flex;
+        align-items: center;
+        gap: var(--m-space-2);
+        width: 100%;
+        min-height: var(--m-control-height-sm);
+        padding: var(--m-space-1) var(--m-space-3) var(--m-space-1) var(--m-space-2);
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: none;
+        color: var(--m-ink);
+        font: inherit;
+        text-align: start;
+        text-decoration: none;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: var(--m-hover);
+            color: var(--m-ink-strong);
+            outline: 0;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: -2px;
+        }
+
+        &[aria-disabled='true'] {
+            color: var(--m-ink-subtle);
+            cursor: not-allowed;
+
+            &:hover {
+                background: none;
+            }
+        }
+
+        &[data-tone='danger'] {
+            color: var(--m-danger-ink);
+        }
+
+        & .m-icon {
+            color: var(--m-ink-muted);
+        }
+    }
+
+    .m-menu-label {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .m-menu-description {
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-xs);
+    }
+
+    .m-menu-separator {
+        height: var(--m-border-width);
+        margin: var(--m-space-1) calc(-1 * var(--m-space-1));
+        background: var(--m-border);
+    }
+}

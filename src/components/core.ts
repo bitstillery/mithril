@@ -1,4 +1,5 @@
 import m, {MithrilComponent} from '../index'
+import {getSSRContext} from '../ssr/context'
 
 import type {Children, ComponentVnode as Vnode, Vnode as ElementVnode} from '../render/vnode'
 import type {Validation} from '../validation/validation'
@@ -14,27 +15,27 @@ export interface Model<T> {
 
 /** What every component takes besides its own attrs. */
 export interface BaseAttrs {
-    id?: string | undefined
     class?: string | undefined
     disabled?: boolean | undefined
+    id?: string | undefined
 }
 
 /** What every form field takes: the model, plus the label, help and error rendered around it by `Field`. */
 export interface FieldAttrs<T> extends BaseAttrs {
-    model: Model<T>
-    label?: Children
-    help?: Children
     /** Shown instead of the help at once, and marks the control invalid. Overrides `validation`. */
     error?: string | null | undefined
+    help?: Children
+    label?: Children
+    model: Model<T>
+    /** Called after the model is written, with the new value. */
+    onchange?: ((value: T) => void) | undefined
+    /** Marks the field required without a validation; defaults to whether the validation requires it. */
+    required?: boolean | undefined
     /**
      * The rules for this field, from `@bitstillery/mithril/validation`: their error shows once the field
      * was left, changed or the whole form validated, and `required` among them marks the field required.
      */
     validation?: Validation<T> | undefined
-    /** Marks the field required without a validation; defaults to whether the validation requires it. */
-    required?: boolean | undefined
-    /** Called after the model is written, with the new value. */
-    onchange?: ((value: T) => void) | undefined
 }
 
 /** A space-separated class list from its truthy parts. */
@@ -45,8 +46,17 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 let nextId = 0
-/** A document-unique id for a label's `for`, prefixed so it can't collide with an app's own. */
+/**
+ * A document-unique id for a label's `for`, prefixed so it can't collide with an app's own. On the
+ * server each request counts from 1, as the browser does on its first render, so a hydrated page
+ * gets the same ids the server wrote rather than ones that grow with every request served.
+ */
 export function uid(prefix = 'm'): string {
+    const ssr = getSSRContext()
+    if (ssr) {
+        ssr.uid = (ssr.uid ?? 0) + 1
+        return `${prefix}-${ssr.uid}`
+    }
     return `${prefix}-${++nextId}`
 }
 
@@ -56,6 +66,8 @@ export function uid(prefix = 'm'): string {
  */
 export abstract class FieldComponent<T, A extends FieldAttrs<T> = FieldAttrs<T>> extends MithrilComponent<A> {
     protected id = ''
+    /** True for a field that finds errors of its own, without a validation: it keeps room for them. */
+    protected reserveNote = false
 
     override oninit(vnode: Vnode<A>): void {
         this.id = vnode.attrs.id ?? uid()
@@ -110,7 +122,8 @@ export abstract class FieldComponent<T, A extends FieldAttrs<T> = FieldAttrs<T>>
             disabled: attrs.disabled,
             required: this.required(attrs),
         }
-        return field({id: this.id, attrs: parts, error, layout, group}, control)
+        const reserve = this.reserveNote || attrs.validation != null || attrs.error !== undefined
+        return field({group, id: this.id, attrs: parts, error, layout, reserve}, control)
     }
 }
 
@@ -118,31 +131,42 @@ export abstract class FieldComponent<T, A extends FieldAttrs<T> = FieldAttrs<T>>
 export type FieldLayout = 'stack' | 'inline'
 
 interface FieldParts {
-    id: string
     attrs: Pick<FieldAttrs<never>, 'label' | 'help' | 'class' | 'disabled' | 'required'>
     error: string | null
-    layout?: FieldLayout | undefined
     /** A group (radios) labels itself with a legend-like element rather than a `<label for>`. */
     group?: boolean
+    id: string
+    layout?: FieldLayout | undefined
+    /** Keep the note's line when there is nothing to say, because an error may appear there later. */
+    reserve?: boolean | undefined
 }
 
 /** Label, control, then the help or the error, in one `.m-field`. */
 export function field(parts: FieldParts, control: Children): ElementVnode {
-    const {id, attrs, error, layout = 'stack', group = false} = parts
+    const {id, attrs, error, layout = 'stack', group = false, reserve = false} = parts
     const label =
         attrs.label == null
             ? null
             : m(
-                  group ? 'span.m-field__label' : 'label.m-field__label',
+                  group ? 'span.m-field-label' : 'label.m-field-label',
                   group ? {id: `${id}-label`} : {for: id},
                   attrs.label,
-                  attrs.required ? m('span.m-field__required', {'aria-hidden': 'true'}, '*') : null,
+                  attrs.required ? m('span.m-field-required', {'aria-hidden': 'true'}, '*') : null,
               )
-    const note = error
-        ? m('div.m-field__note', {id: `${id}-note`, role: 'alert', 'data-tone': 'danger'}, error)
-        : attrs.help
-          ? m('div.m-field__note', {id: `${id}-note`}, attrs.help)
-          : null
+    // One element whatever it says, so an error replaces the help in place and the field doesn't jump.
+    const note =
+        error || attrs.help != null || reserve
+            ? m(
+                  'div.m-field-note',
+                  {
+                      'aria-hidden': error || attrs.help != null ? undefined : 'true',
+                      'data-tone': error ? 'danger' : undefined,
+                      id: `${id}-note`,
+                      role: error ? 'alert' : undefined,
+                  },
+                  error || attrs.help,
+              )
+            : null
     return m(
         'div',
         {
@@ -151,7 +175,7 @@ export function field(parts: FieldParts, control: Children): ElementVnode {
             'data-invalid': error ? '' : undefined,
             'data-disabled': attrs.disabled ? '' : undefined,
         },
-        ...(layout === 'inline' ? [m('div.m-field__row', control, label), note] : [label, control, note]),
+        ...(layout === 'inline' ? [m('div.m-field-row', control, label), note] : [label, control, note]),
     )
 }
 
@@ -159,9 +183,9 @@ export function field(parts: FieldParts, control: Children): ElementVnode {
 export type Option<T> = T | {value: T; label?: Children; disabled?: boolean | undefined}
 
 export interface NormalizedOption<T> {
-    value: T
-    label: Children
     disabled: boolean
+    label: Children
+    value: T
 }
 
 export function normalizeOptions<T>(options: ReadonlyArray<Option<T>>): NormalizedOption<T>[] {
@@ -174,20 +198,27 @@ export function normalizeOptions<T>(options: ReadonlyArray<Option<T>>): Normaliz
 }
 
 export interface FieldWrapAttrs {
+    class?: string | undefined
+    disabled?: boolean | undefined
+    error?: string | null | undefined
     /** The id of the control inside, for the label's `for`. */
     for?: string | undefined
-    label?: Children
     help?: Children
-    error?: string | null | undefined
-    required?: boolean | undefined
-    disabled?: boolean | undefined
+    label?: Children
     layout?: FieldLayout | undefined
-    class?: string | undefined
+    required?: boolean | undefined
 }
 
 /** The label, help and error frame of the fields, around a control of your own. */
 export class Field extends MithrilComponent<FieldWrapAttrs> {
+    private id = ''
+
+    override oninit({attrs}: Vnode<FieldWrapAttrs>): void {
+        this.id = attrs.for ?? uid()
+    }
+
     view({attrs, children}: Vnode<FieldWrapAttrs>): Children {
-        return field({id: attrs.for ?? uid(), attrs, error: attrs.error ?? null, layout: attrs.layout}, children)
+        const id = attrs.for ?? this.id
+        return field({attrs, error: attrs.error ?? null, id, layout: attrs.layout, reserve: attrs.error !== undefined}, children)
     }
 }

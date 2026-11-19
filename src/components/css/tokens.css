@@ -1,107 +1,296 @@
 /*
- * Design tokens. Every colour is a `light-dark()` pair, so a theme is not a second set of variables but
- * a `color-scheme`: the OS picks by default, and `data-theme="light" | "dark"` pins it on any element,
- * the document or a single panel. Override a token on `:root` (or any subtree) to re-brand; override
- * it with a plain colour to use the same one in both themes.
+ * Design tokens, in three tiers. Seeds are the few values a brand sets: hues and chromas. Semantic
+ * tokens are built from them — surfaces, ink, borders, tones — and are what components read. Scales
+ * (space, type, radius, shadow, motion) don't depend on the theme. A component may add its own
+ * tokens on top (`--m-shell-nav`), always defaulting to a semantic one.
  *
- * The tokens are declared again on every `[data-theme]` element, not only on `:root`. Natively that is
- * redundant: `light-dark()` in a custom property resolves where the colour is used. But Bun lowers it
- * for older browsers to a pair of toggle variables, and a variable resolves where it is *declared* — so
- * without the redeclaration a `data-theme="dark"` panel inside a light page would inherit light colours.
+ * Re-brand by setting seeds on `:root` (or on an element that carries `data-theme`); override a
+ * semantic token only for what a seed can't express. Everything here is in the `mithril.tokens` layer,
+ * so any unlayered rule of the app wins without a specificity fight.
  *
- * Contrast (WCAG 2, measured 2026-10-09, light / dark): --m-text on --m-surface 15.1 / 11.8,
- * --m-text-dim 6.6 / 6.9, --m-accent-text 5.8 / 6.9, --m-on-accent on --m-accent 5.9, and every status
- * tone on its own soft fill at least 4.5. --m-text-faint (3.5 / 3.9) is for placeholders and
- * decoration only, never for text a person must read.
+ * Every colour is a `light-dark()` pair, so dark mode is a `color-scheme`, not a second set of
+ * declarations to keep in step: the OS decides, and `data-theme="light" | "dark"` pins it on the
+ * document or on any element — a dark band inside a light page is `data-theme="dark"` on the band.
+ * The semantic tokens are declared on every `[data-theme]` element too: a `var()` in a custom property
+ * resolves where the property is declared, so seeds set on such an element — a region with a brand
+ * of its own — only reach the tokens that are declared there as well.
+ *
+ * Contrast (WCAG 2, measured 2026-11-17 with the default seeds, light / dark): --m-ink on every
+ * surface ≥ 11 / 10, --m-ink-muted ≥ 5.5 / 6.1, every tone's ink on the card, the sunken surface and
+ * its own soft fill ≥ 5.5 / 7.1, every tone's on-colour on its solid ≥ 5.6 / 7.6, and --m-border-strong
+ * ≥ 3 against every surface, as a control's outline needs. --m-ink-subtle (≥ 3.2 / 3.9) is for
+ * placeholders, disabled text and decoration, never for text a person must read. A seed change should
+ * re-measure them; a chroma seed above the sRGB gamut at the tone's lightness gets clipped.
+ *
+ * Elevation is a surface and its shadow, set together: sunken + inset for a well, card + 1 for resting
+ * content, raised + 2 for sticky bars and panels, overlay + 3 for menus and popovers, overlay + 4 for
+ * dialogs. In light the top of the ladder can't get lighter than white, so above the card the shadow
+ * carries the step; in dark each step is lighter as well.
  */
-:root {
-    color-scheme: light dark;
-}
 
-:root,
-[data-theme] {
-    /* Brand. The accent is one colour in both themes; the text tint of it is not, because orange text
-       on cream needs to be darker than on slate to stay readable. */
-    --m-accent: #fd6012;
-    --m-accent-hover: light-dark(#e5530b, #ff7a33);
-    --m-accent-text: light-dark(#b33f05, #ff9457);
-    --m-accent-soft: light-dark(#ffeadf, #3b2519);
-    --m-on-accent: #10181e;
-
-    /* Surfaces, back to front. */
-    --m-bg: light-dark(#f4f1ec, #10181e);
-    --m-surface: light-dark(#ffffff, #1b2830);
-    --m-surface-raised: light-dark(#faf8f5, #22333c);
-    --m-surface-sunken: light-dark(#ede9e3, #142027);
-    --m-hover: light-dark(rgb(27 40 48 / 6%), rgb(242 239 234 / 7%));
-    --m-pressed: light-dark(rgb(27 40 48 / 11%), rgb(242 239 234 / 12%));
-
-    /* Text and lines. */
-    --m-text: light-dark(#1b2830, #dfe5e7);
-    --m-text-strong: light-dark(#10181e, #f2efea);
-    --m-text-dim: light-dark(#4f5f69, #a8b1ba);
-    --m-text-faint: light-dark(#7d8a92, #75838d);
-    --m-border: light-dark(#d9d3ca, #34495a);
-    --m-border-strong: light-dark(#b9b1a5, #4b6577);
-    --m-control-bg: light-dark(#ffffff, #142027);
-
-    /* Status tones: a strong colour for icons and borders, a soft one for fills, a text one for words. */
-    --m-info: light-dark(#2468b5, #6aa8f0);
-    --m-info-soft: light-dark(#e3eefb, #172d45);
-    --m-success: light-dark(#1d7040, #5fcf8a);
-    --m-success-soft: light-dark(#e1f3e8, #15352a);
-    --m-warning: light-dark(#8f5500, #f0b54a);
-    --m-warning-soft: light-dark(#fdf0d9, #3a2e15);
-    --m-danger: light-dark(#c2361f, #f08a78);
-    --m-danger-soft: light-dark(#fce6e2, #3d1f1c);
-
-    --m-focus: light-dark(rgb(253 96 18 / 45%), rgb(255 132 60 / 55%));
-    --m-backdrop: light-dark(rgb(16 24 30 / 40%), rgb(0 0 0 / 60%));
-    --m-shadow-color: light-dark(rgb(27 40 48 / 12%), rgb(0 0 0 / 45%));
-
-    /* Shape and rhythm. */
-    --m-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --m-font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
-    --m-font-size: 15px;
-    --m-font-size-sm: 13px;
-    --m-font-size-lg: 17px;
-    --m-line-height: 1.5;
-    --m-radius-sm: 4px;
-    --m-radius: 8px;
-    --m-radius-lg: 12px;
-    --m-radius-full: 999px;
-    --m-space-1: 4px;
-    --m-space-2: 8px;
-    --m-space-3: 12px;
-    --m-space-4: 16px;
-    --m-space-5: 24px;
-    --m-space-6: 32px;
-    /* 44 px is the smallest comfortable touch target; the controls default to it on a coarse pointer. */
-    --m-control-height: 38px;
-    --m-control-height-sm: 30px;
-    --m-control-height-lg: 46px;
-    --m-shadow-sm: 0 1px 2px var(--m-shadow-color);
-    --m-shadow: 0 2px 6px var(--m-shadow-color), 0 1px 2px var(--m-shadow-color);
-    --m-shadow-lg: 0 16px 48px var(--m-shadow-color), 0 4px 12px var(--m-shadow-color);
-    --m-ease: cubic-bezier(0.2, 0, 0, 1);
-    --m-duration: 140ms;
-
-    @media (pointer: coarse) {
-        --m-control-height: 44px;
-        --m-control-height-sm: 36px;
-    }
-}
-
-[data-theme='light'] {
-    color-scheme: light;
-}
-
-[data-theme='dark'] {
-    color-scheme: dark;
-}
-
-@media (prefers-reduced-motion: reduce) {
+@layer mithril.tokens {
     :root {
-        --m-duration: 0ms;
+        color-scheme: light dark;
+
+        /* ── Seeds ── */
+        --m-hue-neutral: 250;
+        --m-chroma-neutral: 0.012;
+        --m-hue-brand: 250;
+        --m-chroma-brand: 0.12;
+        --m-hue-info: 240;
+        --m-chroma-info: 0.11;
+        --m-hue-success: 150;
+        --m-chroma-success: 0.12;
+        --m-hue-warning: 70;
+        --m-chroma-warning: 0.11;
+        --m-hue-danger: 27;
+        --m-chroma-danger: 0.16;
+
+        /* ── Type ── rem, so the page's root size and the reader's zoom setting scale everything. */
+        --m-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --m-font-display: var(--m-font-sans);
+        --m-font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, monospace;
+        --m-font-size-xs: 0.75rem;
+        --m-font-size-sm: 0.875rem;
+        --m-font-size-md: 1rem;
+        --m-font-size-lg: 1.125rem;
+        --m-font-size-xl: 1.25rem;
+        --m-font-size-2xl: 1.5rem;
+        --m-font-size-3xl: 2rem;
+        --m-font-size-4xl: 3rem;
+        --m-font-weight-regular: 400;
+        --m-font-weight-medium: 500;
+        --m-font-weight-semibold: 600;
+        --m-font-weight-bold: 700;
+        --m-line-height: 1.5;
+        --m-line-height-tight: 1.25;
+
+        /* ── Space ── a 4 px grid. */
+        --m-space-1: 0.25rem;
+        --m-space-2: 0.5rem;
+        --m-space-3: 0.75rem;
+        --m-space-4: 1rem;
+        --m-space-5: 1.5rem;
+        --m-space-6: 2rem;
+        --m-space-7: 2.5rem;
+        --m-space-8: 3rem;
+        --m-space-9: 4rem;
+
+        /* ── Shape ── */
+        --m-radius-sm: 4px;
+        --m-radius-md: 8px;
+        --m-radius-lg: 12px;
+        --m-radius-full: 999px;
+        --m-border-width: 1px;
+        --m-control-height-sm: 2rem;
+        --m-control-height-md: 2.5rem;
+        --m-control-height-lg: 3rem;
+        --m-icon-size-sm: 1rem;
+        --m-icon-size-md: 1.25rem;
+        --m-icon-size-lg: 1.5rem;
+
+        /* ── Motion ── */
+        --m-duration-fast: 100ms;
+        --m-duration: 160ms;
+        --m-duration-slow: 260ms;
+        --m-ease: cubic-bezier(0.2, 0, 0, 1);
+        --m-ease-in: cubic-bezier(0.3, 0, 1, 1);
+        --m-ease-out: cubic-bezier(0, 0, 0, 1);
+
+        /* 44 px is the smallest comfortable touch target. */
+        @media (pointer: coarse) {
+            --m-control-height-sm: 2.25rem;
+            --m-control-height-md: 2.75rem;
+        }
+    }
+
+    :root,
+    [data-theme] {
+        /* ── Surfaces, back to front ── */
+        --m-surface-sunken: light-dark(
+            oklch(0.93 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.17 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-surface-page: light-dark(
+            oklch(0.962 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.205 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-surface-card: light-dark(
+            oklch(0.992 calc(var(--m-chroma-neutral) * 0.4) var(--m-hue-neutral)),
+            oklch(0.245 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-surface-raised: light-dark(
+            oklch(0.996 calc(var(--m-chroma-neutral) * 0.2) var(--m-hue-neutral)),
+            oklch(0.28 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-surface-overlay: light-dark(oklch(1 0 0), oklch(0.31 var(--m-chroma-neutral) var(--m-hue-neutral)));
+        /* The inside of a text box or a select: the card in light, a step down in dark. */
+        --m-surface-control: light-dark(oklch(1 0 0), oklch(0.2 var(--m-chroma-neutral) var(--m-hue-neutral)));
+
+        /* ── Ink ── */
+        --m-ink-strong: light-dark(
+            oklch(0.2 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.97 calc(var(--m-chroma-neutral) * 0.5) var(--m-hue-neutral))
+        );
+        --m-ink: light-dark(
+            oklch(0.3 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.91 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-ink-muted: light-dark(
+            oklch(0.47 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.76 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-ink-subtle: light-dark(
+            oklch(0.6 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.64 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+
+        /* ── Lines ── `border` divides, `border-strong` outlines a control (≥ 3:1). */
+        --m-border: light-dark(
+            oklch(0.88 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.36 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+        --m-border-strong: light-dark(
+            oklch(0.61 var(--m-chroma-neutral) var(--m-hue-neutral)),
+            oklch(0.58 var(--m-chroma-neutral) var(--m-hue-neutral))
+        );
+
+        /* ── Interaction ── translucent, so they work on any surface. */
+        --m-hover: color-mix(in oklch, var(--m-ink) 7%, transparent);
+        --m-pressed: color-mix(in oklch, var(--m-ink) 12%, transparent);
+        --m-selected: color-mix(in oklch, var(--m-brand) 14%, transparent);
+        --m-focus-ring: light-dark(
+            oklch(0.55 var(--m-chroma-brand) var(--m-hue-brand)),
+            oklch(0.75 var(--m-chroma-brand) var(--m-hue-brand))
+        );
+        --m-backdrop: light-dark(oklch(0.2 var(--m-chroma-neutral) var(--m-hue-neutral) / 45%), oklch(0 0 0 / 60%));
+        --m-shadow-color: light-dark(oklch(0.25 var(--m-chroma-neutral) var(--m-hue-neutral) / 14%), oklch(0 0 0 / 50%));
+
+        /*
+         * ── Tones ── per tone: the solid fill, the colour on it, text in that tone on a neutral
+         * surface (`-ink`), a soft fill and the border that goes with it.
+         */
+        --m-brand: light-dark(
+            oklch(0.5 var(--m-chroma-brand) var(--m-hue-brand)),
+            oklch(0.74 var(--m-chroma-brand) var(--m-hue-brand))
+        );
+        --m-brand-hover: light-dark(
+            oklch(0.44 var(--m-chroma-brand) var(--m-hue-brand)),
+            oklch(0.8 var(--m-chroma-brand) var(--m-hue-brand))
+        );
+        --m-on-brand: light-dark(oklch(1 0 0), oklch(0.18 0 0));
+        --m-brand-ink: light-dark(
+            oklch(0.46 calc(var(--m-chroma-brand) * 0.85) var(--m-hue-brand)),
+            oklch(0.8 calc(var(--m-chroma-brand) * 0.7) var(--m-hue-brand))
+        );
+        --m-brand-soft: light-dark(
+            oklch(0.955 calc(var(--m-chroma-brand) * 0.18) var(--m-hue-brand)),
+            oklch(0.3 calc(var(--m-chroma-brand) * 0.4) var(--m-hue-brand))
+        );
+        --m-brand-border: light-dark(
+            oklch(0.82 calc(var(--m-chroma-brand) * 0.6) var(--m-hue-brand)),
+            oklch(0.48 calc(var(--m-chroma-brand) * 0.6) var(--m-hue-brand))
+        );
+
+        --m-info: light-dark(
+            oklch(0.5 var(--m-chroma-info) var(--m-hue-info)),
+            oklch(0.74 var(--m-chroma-info) var(--m-hue-info))
+        );
+        --m-on-info: light-dark(oklch(1 0 0), oklch(0.18 0 0));
+        --m-info-ink: light-dark(
+            oklch(0.46 calc(var(--m-chroma-info) * 0.85) var(--m-hue-info)),
+            oklch(0.8 calc(var(--m-chroma-info) * 0.7) var(--m-hue-info))
+        );
+        --m-info-soft: light-dark(
+            oklch(0.955 calc(var(--m-chroma-info) * 0.18) var(--m-hue-info)),
+            oklch(0.3 calc(var(--m-chroma-info) * 0.4) var(--m-hue-info))
+        );
+        --m-info-border: light-dark(
+            oklch(0.82 calc(var(--m-chroma-info) * 0.6) var(--m-hue-info)),
+            oklch(0.48 calc(var(--m-chroma-info) * 0.6) var(--m-hue-info))
+        );
+
+        --m-success: light-dark(
+            oklch(0.5 var(--m-chroma-success) var(--m-hue-success)),
+            oklch(0.74 var(--m-chroma-success) var(--m-hue-success))
+        );
+        --m-on-success: light-dark(oklch(1 0 0), oklch(0.18 0 0));
+        --m-success-ink: light-dark(
+            oklch(0.46 calc(var(--m-chroma-success) * 0.85) var(--m-hue-success)),
+            oklch(0.8 calc(var(--m-chroma-success) * 0.7) var(--m-hue-success))
+        );
+        --m-success-soft: light-dark(
+            oklch(0.955 calc(var(--m-chroma-success) * 0.18) var(--m-hue-success)),
+            oklch(0.3 calc(var(--m-chroma-success) * 0.4) var(--m-hue-success))
+        );
+        --m-success-border: light-dark(
+            oklch(0.82 calc(var(--m-chroma-success) * 0.6) var(--m-hue-success)),
+            oklch(0.48 calc(var(--m-chroma-success) * 0.6) var(--m-hue-success))
+        );
+
+        /* Warning's solid is light in both themes: a dark yellow reads as brown. */
+        --m-warning: oklch(0.8 var(--m-chroma-warning) var(--m-hue-warning));
+        --m-on-warning: oklch(0.2 0 0);
+        --m-warning-ink: light-dark(
+            oklch(0.46 calc(var(--m-chroma-warning) * 0.85) var(--m-hue-warning)),
+            oklch(0.8 calc(var(--m-chroma-warning) * 0.7) var(--m-hue-warning))
+        );
+        --m-warning-soft: light-dark(
+            oklch(0.955 calc(var(--m-chroma-warning) * 0.18) var(--m-hue-warning)),
+            oklch(0.3 calc(var(--m-chroma-warning) * 0.4) var(--m-hue-warning))
+        );
+        --m-warning-border: light-dark(
+            oklch(0.82 calc(var(--m-chroma-warning) * 0.6) var(--m-hue-warning)),
+            oklch(0.48 calc(var(--m-chroma-warning) * 0.6) var(--m-hue-warning))
+        );
+
+        --m-danger: light-dark(
+            oklch(0.5 var(--m-chroma-danger) var(--m-hue-danger)),
+            oklch(0.74 var(--m-chroma-danger) var(--m-hue-danger))
+        );
+        --m-on-danger: light-dark(oklch(1 0 0), oklch(0.18 0 0));
+        --m-danger-ink: light-dark(
+            oklch(0.46 calc(var(--m-chroma-danger) * 0.85) var(--m-hue-danger)),
+            oklch(0.8 calc(var(--m-chroma-danger) * 0.7) var(--m-hue-danger))
+        );
+        --m-danger-soft: light-dark(
+            oklch(0.955 calc(var(--m-chroma-danger) * 0.18) var(--m-hue-danger)),
+            oklch(0.3 calc(var(--m-chroma-danger) * 0.4) var(--m-hue-danger))
+        );
+        --m-danger-border: light-dark(
+            oklch(0.82 calc(var(--m-chroma-danger) * 0.6) var(--m-hue-danger)),
+            oklch(0.48 calc(var(--m-chroma-danger) * 0.6) var(--m-hue-danger))
+        );
+
+        /* The neutral tone, for a badge or a button without a colour of its own. */
+        --m-neutral: var(--m-ink-muted);
+        --m-on-neutral: var(--m-surface-card);
+        --m-neutral-ink: var(--m-ink);
+        /* A tint of the ink rather than the sunken surface, which in dark reads as a hole in the card. */
+        --m-neutral-soft: color-mix(in oklch, var(--m-ink) 10%, var(--m-surface-card));
+        --m-neutral-border: var(--m-border);
+
+        /* ── Shadows ── */
+        --m-shadow-inset: inset 0 1px 2px var(--m-shadow-color);
+        --m-shadow-1: 0 1px 2px var(--m-shadow-color);
+        --m-shadow-2: 0 2px 6px var(--m-shadow-color), 0 1px 2px var(--m-shadow-color);
+        --m-shadow-3: 0 8px 24px var(--m-shadow-color), 0 2px 6px var(--m-shadow-color);
+        --m-shadow-4: 0 20px 56px var(--m-shadow-color), 0 6px 16px var(--m-shadow-color);
+    }
+
+    [data-theme='light'] {
+        color-scheme: light;
+    }
+
+    [data-theme='dark'] {
+        color-scheme: dark;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --m-duration-fast: 0ms;
+            --m-duration: 0ms;
+            --m-duration-slow: 0ms;
+        }
     }
 }

@@ -1,0 +1,129 @@
+/* Combobox and multi-select: the input box from fields.css, and the listbox panel under it. */
+
+@layer mithril.components {
+    .m-combobox {
+        & .m-input {
+            padding-inline-end: var(--m-space-1);
+        }
+    }
+
+    .m-combobox-toggle {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        align-self: stretch;
+        margin-inline-start: auto;
+        padding-inline: var(--m-space-2);
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: transparent;
+        color: var(--m-ink-muted);
+        cursor: pointer;
+
+        & .m-icon {
+            transition: rotate var(--m-duration) var(--m-ease);
+        }
+
+        &[aria-expanded='true'] .m-icon {
+            rotate: 180deg;
+        }
+
+        &:hover {
+            color: var(--m-ink-strong);
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+        }
+    }
+
+    /* A `[popover]` is centred by the UA sheet; `place()` sets top and left instead. */
+    .m-combobox-panel {
+        position: fixed;
+        inset: auto;
+        max-width: calc(100vw - 2 * var(--m-space-2));
+        max-height: min(20rem, calc(100dvh - 2 * var(--m-space-2)));
+        margin: 0;
+        padding: var(--m-space-1);
+        overflow: auto;
+        border: var(--m-border-width) solid var(--m-border);
+        border-radius: var(--m-radius-md);
+        background: var(--m-surface-overlay);
+        box-shadow: var(--m-shadow-3);
+        color: var(--m-ink);
+        font-family: var(--m-font-sans);
+        font-size: var(--m-font-size-sm);
+        line-height: var(--m-line-height);
+        overscroll-behavior: contain;
+
+        &:popover-open {
+            animation: m-float-in var(--m-duration-fast) var(--m-ease-out);
+        }
+    }
+
+    .m-combobox-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .m-combobox-option {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--m-space-2);
+        min-height: var(--m-control-height-sm);
+        padding: var(--m-space-1) var(--m-space-3) var(--m-space-1) var(--m-space-2);
+        border-radius: var(--m-radius-sm);
+        cursor: pointer;
+
+        &[data-selected] {
+            background: var(--m-selected);
+            color: var(--m-ink-strong);
+        }
+
+        &[data-active] {
+            background: var(--m-hover);
+            color: var(--m-ink-strong);
+        }
+
+        &[aria-disabled='true'] {
+            color: var(--m-ink-subtle);
+            cursor: not-allowed;
+        }
+
+        @media (forced-colors: active) {
+            &[data-active] {
+                outline: 2px solid Highlight;
+                outline-offset: -2px;
+            }
+        }
+    }
+
+    .m-combobox-check {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: var(--m-icon-size-sm);
+        height: 1lh;
+        color: var(--m-brand-ink);
+    }
+
+    .m-combobox-label {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        align-self: center;
+    }
+
+    .m-combobox-description {
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-xs);
+    }
+
+    .m-combobox-status {
+        display: flex;
+        align-items: center;
+        gap: var(--m-space-2);
+        padding: var(--m-space-2) var(--m-space-3);
+        color: var(--m-ink-muted);
+    }
+}

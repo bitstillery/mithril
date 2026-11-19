@@ -3,8 +3,26 @@
  * (`@import '@bitstillery/mithril/components.css';`) or from the entry script; Bun's bundler inlines the
  * imports and lowers the nesting and `light-dark()` for older browsers. `base.css` is separate and
  * optional: it styles the page itself.
+ *
+ * Everything sits in the `mithril.*` layers, declared here in order, so the app's own unlayered CSS
+ * overrides any of it without a specificity contest, whatever order the stylesheets load in.
  */
+@layer mithril.tokens, mithril.base, mithril.components;
+
 @import './css/tokens.css';
+@import './css/layout.css';
 @import './css/fields.css';
 @import './css/elements.css';
+@import './css/popover.css';
+@import './css/combobox.css';
+@import './css/date.css';
+@import './css/time.css';
+@import './css/range.css';
+@import './css/upload.css';
+@import './css/currency.css';
+@import './css/stepper.css';
+@import './css/pagination.css';
+@import './css/breadcrumbs.css';
+@import './css/link.css';
+@import './css/grid.css';
 @import './css/shell.css';

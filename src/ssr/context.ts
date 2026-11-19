@@ -51,6 +51,8 @@ export interface SSRAccessContext {
     ssrStateMeta?: Record<string, unknown>
     /** Per-request watcher cleanup functions; prevents watchers from persisting between requests. */
     watchers?: Array<() => void>
+    /** The last id `uid()` handed out in this request, so each render numbers its ids from 1. */
+    uid?: number
 }
 
 /**

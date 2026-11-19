@@ -1,0 +1,91 @@
+@layer mithril.components {
+    .m-breadcrumbs {
+        font-family: var(--m-font-sans);
+        font-size: var(--m-font-size-sm);
+    }
+
+    .m-breadcrumbs-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--m-space-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .m-breadcrumbs-item {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--m-space-1);
+        min-width: 0;
+    }
+
+    .m-breadcrumbs-separator {
+        display: inline-flex;
+        color: var(--m-ink-subtle);
+
+        & .m-icon {
+            width: var(--m-icon-size-sm);
+            height: var(--m-icon-size-sm);
+        }
+
+        &:dir(rtl) {
+            transform: scaleX(-1);
+        }
+    }
+
+    .m-breadcrumbs-link {
+        color: var(--m-ink-muted);
+        text-decoration: none;
+        border-radius: var(--m-radius-sm);
+
+        &:hover {
+            color: var(--m-ink-strong);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: 2px;
+        }
+    }
+
+    .m-breadcrumbs-text {
+        color: var(--m-ink-muted);
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: 2px;
+        }
+    }
+
+    .m-breadcrumbs-current {
+        color: var(--m-ink-strong);
+        font-weight: var(--m-font-weight-medium);
+    }
+
+    .m-breadcrumbs-more {
+        display: inline-grid;
+        place-items: center;
+        min-width: var(--m-control-height-sm);
+        padding: 0 var(--m-space-1);
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: transparent;
+        color: var(--m-ink-muted);
+        font: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--m-hover);
+            color: var(--m-ink-strong);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: 2px;
+        }
+    }
+}

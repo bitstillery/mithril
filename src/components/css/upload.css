@@ -1,0 +1,129 @@
+@layer mithril.components {
+    .m-upload {
+        display: flex;
+        flex-direction: column;
+        gap: var(--m-space-2);
+    }
+
+    .m-upload-zone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--m-space-2);
+        padding: var(--m-space-5) var(--m-space-4);
+        border: var(--m-border-width) dashed var(--m-border-strong);
+        border-radius: var(--m-radius-md);
+        background: var(--m-surface-control);
+        color: var(--m-ink-muted);
+        text-align: center;
+        transition:
+            background var(--m-duration) var(--m-ease),
+            border-color var(--m-duration) var(--m-ease);
+
+        &[data-dragging] {
+            border-color: var(--m-brand);
+            border-style: solid;
+            background: var(--m-brand-soft);
+            color: var(--m-brand-ink);
+        }
+
+        [data-invalid] & {
+            border-color: var(--m-danger-ink);
+        }
+
+        [data-disabled] & {
+            background: var(--m-surface-sunken);
+        }
+    }
+
+    .m-upload-icon {
+        width: var(--m-icon-size-lg);
+        height: var(--m-icon-size-lg);
+    }
+
+    .m-upload-hint {
+        font-size: var(--m-font-size-sm);
+    }
+
+    /* Hidden but focusable: the keyboard reaches the picker through the input itself. */
+    .m-upload-native {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        opacity: 0;
+    }
+
+    .m-upload-browse {
+        color: var(--m-brand-ink);
+        font-weight: var(--m-font-weight-semibold);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        border-radius: var(--m-radius-sm);
+        cursor: pointer;
+
+        &:hover {
+            text-decoration-thickness: 2px;
+        }
+
+        .m-upload-native:focus-visible + & {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: 2px;
+        }
+
+        .m-upload-native:disabled + & {
+            color: var(--m-ink-subtle);
+            cursor: not-allowed;
+        }
+    }
+
+    .m-upload-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--m-space-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .m-upload-item {
+        display: flex;
+        align-items: center;
+        gap: var(--m-space-2);
+        padding: var(--m-space-1) var(--m-space-1) var(--m-space-1) var(--m-space-3);
+        border: var(--m-border-width) solid var(--m-border);
+        border-radius: var(--m-radius-md);
+        background: var(--m-surface-card);
+        font-size: var(--m-font-size-sm);
+    }
+
+    .m-upload-item-icon {
+        flex: none;
+        width: var(--m-icon-size-sm);
+        height: var(--m-icon-size-sm);
+        color: var(--m-ink-muted);
+    }
+
+    .m-upload-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--m-ink);
+    }
+
+    .m-upload-size {
+        flex: none;
+        color: var(--m-ink-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .m-upload-remove {
+        display: contents;
+    }
+}

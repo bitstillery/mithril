@@ -1,0 +1,23 @@
+@layer mithril.components {
+    .m-link {
+        color: var(--m-brand-ink);
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+        border-radius: var(--m-radius-sm);
+
+        &[data-tone] {
+            color: var(--m-tone-ink);
+        }
+
+        &:hover:not([aria-disabled='true']) {
+            text-decoration-thickness: 2px;
+        }
+
+        &[aria-disabled='true'] {
+            color: var(--m-ink-subtle);
+            text-decoration: none;
+            cursor: not-allowed;
+        }
+    }
+}

@@ -1,5 +1,7 @@
 import m, {MithrilComponent} from '../index'
 import {FieldComponent, normalizeOptions} from './core'
+import {Icon} from './icon'
+import {formatNumber, numberSeparators, parseNumber} from './number'
 
 import type {Children, ComponentVnode as Vnode} from '../render/vnode'
 import type {FieldAttrs, Option} from './core'
@@ -13,14 +15,14 @@ import type {FieldAttrs, Option} from './core'
 // ── Text ─────────────────────────────────────────────────────────────────────
 
 export interface FieldTextAttrs extends FieldAttrs<string> {
-    type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | undefined
-    placeholder?: string | undefined
     autocomplete?: string | undefined
+    /** Write on `change` (blur or Enter) instead of on every keystroke. */
+    lazy?: boolean | undefined
+    placeholder?: string | undefined
     /** Rendered inside the box, before and after the input: an icon, a unit, a button. */
     prefix?: Children
     suffix?: Children
-    /** Write on `change` (blur or Enter) instead of on every keystroke. */
-    lazy?: boolean | undefined
+    type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | undefined
 }
 
 export class FieldText extends FieldComponent<string, FieldTextAttrs> {
@@ -28,7 +30,7 @@ export class FieldText extends FieldComponent<string, FieldTextAttrs> {
         const error = this.error(attrs)
         // Typing doesn't touch: the error waits for blur, unless `lazy` already did.
         const write = (event: Event) => this.commit(attrs, (event.currentTarget as HTMLInputElement).value, !!attrs.lazy)
-        const input = m('input.m-input__native', {
+        const input = m('input.m-input-native', {
             ...this.controlAttrs(attrs, error),
             type: attrs.type ?? 'text',
             value: attrs.model.value,
@@ -40,9 +42,9 @@ export class FieldText extends FieldComponent<string, FieldTextAttrs> {
             attrs.prefix == null && attrs.suffix == null
                 ? m('div.m-input', input)
                 : m('div.m-input', [
-                      attrs.prefix == null ? null : m('span.m-input__affix', attrs.prefix),
+                      attrs.prefix == null ? null : m('span.m-input-affix', attrs.prefix),
                       input,
-                      attrs.suffix == null ? null : m('span.m-input__affix', attrs.suffix),
+                      attrs.suffix == null ? null : m('span.m-input-affix', attrs.suffix),
                   ])
         return this.field(attrs, error, control)
     }
@@ -51,11 +53,11 @@ export class FieldText extends FieldComponent<string, FieldTextAttrs> {
 // ── Textarea ─────────────────────────────────────────────────────────────────
 
 export interface FieldTextareaAttrs extends FieldAttrs<string> {
-    placeholder?: string | undefined
-    rows?: number | undefined
     /** Grow with the content instead of scrolling. */
     autosize?: boolean | undefined
     maxlength?: number | undefined
+    placeholder?: string | undefined
+    rows?: number | undefined
 }
 
 export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
@@ -63,7 +65,7 @@ export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
         const error = this.error(attrs)
         const length = attrs.model.value.length
         const control = m('div.m-input', {'data-multiline': ''}, [
-            m('textarea.m-input__native', {
+            m('textarea.m-input-native', {
                 ...this.controlAttrs(attrs, error),
                 value: attrs.model.value,
                 rows: attrs.rows ?? 3,
@@ -72,7 +74,7 @@ export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
                 'data-autosize': attrs.autosize ? '' : undefined,
                 oninput: (event: Event) => this.commit(attrs, (event.currentTarget as HTMLTextAreaElement).value, false),
             }),
-            attrs.maxlength == null ? null : m('span.m-input__count', `${length} / ${attrs.maxlength}`),
+            attrs.maxlength == null ? null : m('span.m-input-count', `${length} / ${attrs.maxlength}`),
         ])
         return this.field(attrs, error, control)
     }
@@ -80,69 +82,151 @@ export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
 
 // ── Number ───────────────────────────────────────────────────────────────────
 
-export interface FieldNumberAttrs extends FieldAttrs<number | null> {
-    min?: number | undefined
-    max?: number | undefined
-    step?: number | undefined
-    placeholder?: string | undefined
-    /** A unit shown after the number. */
-    unit?: Children
-    /** Hide the − / + buttons. */
-    plain?: boolean | undefined
+export interface FieldNumberLabels {
+    decrease?: string | undefined
+    increase?: string | undefined
+    /** The error for text that isn't a number. */
+    invalid?: string | undefined
 }
 
-/** A number, or `null` while the box is empty. Steps and typed values are clamped to `min`/`max`. */
+export interface FieldNumberAttrs extends FieldAttrs<number | null> {
+    /** Exactly this many decimals: shown padded, and typed values are rounded to them. */
+    fractionDigits?: number | undefined
+    labels?: FieldNumberLabels | undefined
+    /** The browser's by default. Decides the separators that are shown and read. */
+    locale?: string | undefined
+    max?: number | undefined
+    /** At most this many decimals: typed values are rounded to them. */
+    maximumFractionDigits?: number | undefined
+    min?: number | undefined
+    placeholder?: string | undefined
+    /** Hide the − / + buttons. */
+    plain?: boolean | undefined
+    step?: number | undefined
+    /** A unit shown after the number. */
+    unit?: Children
+}
+
+function decimalsOf(n: number): number {
+    return Math.min(20, (String(n).split('.')[1] ?? '').length)
+}
+
+type Redrawable = Event & {redraw?: boolean}
+
+/**
+ * A number, or `null` while the box is empty or holds text that isn't one. It is typed and shown in
+ * the locale's notation — grouped while the box is idle, plain while it has focus, so editing never
+ * trips over a separator. Steps and typed values are clamped to `min`/`max`.
+ */
 export class FieldNumber extends FieldComponent<number | null, FieldNumberAttrs> {
+    protected override reserveNote = true
+    /** What is in the box while it is being edited, or kept because it isn't a number; `null` shows the model. */
+    private draft: string | null = null
+    private invalid = false
+    /** The draft isn't a number and the box was left or committed: show the error. */
+    private showInvalid = false
+    /** The model value last written or seen, so a write from elsewhere drops a stale draft. */
+    private seen: number | null = null
+
+    override oninit(vnode: Vnode<FieldNumberAttrs>): void {
+        super.oninit(vnode)
+        this.seen = vnode.attrs.model.value
+    }
+
+    private write(attrs: FieldNumberAttrs, value: number | null, touch = true): void {
+        this.seen = value
+        this.commit(attrs, value, touch)
+    }
+
     view({attrs}: Vnode<FieldNumberAttrs>): Children {
-        const error = this.error(attrs)
+        if (attrs.model.value !== this.seen) {
+            this.seen = attrs.model.value
+            this.draft = null
+            this.invalid = false
+            this.showInvalid = false
+        }
+        const labels = attrs.labels ?? {}
+        const error = this.error(attrs) || (this.showInvalid ? (labels.invalid ?? 'Enter a number') : null)
         const value = attrs.model.value
         const step = attrs.step ?? 1
+        const digits = attrs.fractionDigits ?? attrs.maximumFractionDigits
+        const plain = (n: number | null) => (n == null ? '' : formatNumber(n, attrs.locale, attrs, false))
         const clamp = (n: number) => Math.min(attrs.max ?? Infinity, Math.max(attrs.min ?? -Infinity, n))
-        // Rounded to the step's decimals, or 0.1 + 0.2 shows up in the box.
-        const decimals = (String(step).split('.')[1] ?? '').length
         const stepBy = (sign: number) => {
-            const next = clamp((value ?? attrs.min ?? 0) + sign * step)
-            this.commit(attrs, Number(next.toFixed(decimals)))
+            // The model, not the rendered value: a held arrow key can step twice before a redraw.
+            const from = attrs.model.value ?? attrs.min ?? 0
+            // Rounded to the decimals in play, or 0.1 + 0.2 shows up in the box.
+            const next = Number(clamp(from + sign * step).toFixed(Math.max(decimalsOf(step), decimalsOf(from))))
+            this.invalid = false
+            this.showInvalid = false
+            this.write(attrs, next)
+            if (this.draft != null) this.draft = plain(next)
         }
         const stepper = (sign: number, label: string, glyph: string, at: boolean) =>
             m(
-                'button.m-input__step',
+                'button.m-input-step',
                 {
-                    type: 'button',
-                    tabindex: -1,
                     'aria-label': label,
                     disabled: attrs.disabled || at,
+                    tabindex: -1,
+                    type: 'button',
                     onclick: () => stepBy(sign),
                 },
                 glyph,
             )
         const control = m('div.m-input', {'data-number': ''}, [
-            attrs.plain ? null : stepper(-1, 'Decrease', '−', value != null && attrs.min != null && value <= attrs.min),
-            m('input.m-input__native', {
+            attrs.plain
+                ? null
+                : stepper(-1, labels.decrease ?? 'Decrease', '−', value != null && attrs.min != null && value <= attrs.min),
+            m('input.m-input-native', {
                 ...this.controlAttrs(attrs, error),
-                type: 'number',
-                inputmode: step % 1 === 0 ? 'numeric' : 'decimal',
-                value: value ?? '',
-                min: attrs.min,
-                max: attrs.max,
-                step,
+                'aria-valuemax': attrs.max,
+                'aria-valuemin': attrs.min,
+                'aria-valuenow': value ?? undefined,
+                autocomplete: 'off',
+                inputmode: digits === 0 ? 'numeric' : 'decimal',
                 placeholder: attrs.placeholder,
+                // A text box that steps with the arrow keys is what the spinbutton role describes.
+                role: 'spinbutton',
+                type: 'text',
+                value: this.draft ?? (value == null ? '' : formatNumber(value, attrs.locale, attrs)),
+                onfocus: () => {
+                    if (!this.invalid) this.draft = plain(value)
+                },
                 oninput: (event: Event) => {
-                    const raw = (event.currentTarget as HTMLInputElement).value
-                    this.commit(attrs, raw === '' || Number.isNaN(Number(raw)) ? null : Number(raw), false)
+                    this.draft = (event.currentTarget as HTMLInputElement).value
+                    const parsed = parseNumber(this.draft, numberSeparators(attrs.locale), digits)
+                    this.invalid = parsed != null && Number.isNaN(parsed)
+                    if (!this.invalid) this.showInvalid = false
+                    this.write(attrs, parsed == null || this.invalid ? null : parsed, false)
                 },
                 onchange: () => {
-                    if (value != null && clamp(value) !== value) this.commit(attrs, clamp(value))
+                    this.showInvalid = this.invalid
+                    const current = attrs.model.value
+                    const next = current == null ? null : clamp(current)
+                    if (next !== current) this.write(attrs, next)
+                    else attrs.validation?.touch()
+                    // Enter fires `change` with the focus still in the box: show what was kept.
+                    if (this.draft != null && !this.invalid) this.draft = plain(next)
                 },
-                onkeydown: (event: KeyboardEvent) => {
-                    // The native arrows ignore min/max; these don't.
-                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                onblur: () => {
+                    this.showInvalid = this.invalid
+                    if (!this.invalid) this.draft = null
+                    attrs.validation?.touch()
+                },
+                onkeydown: (event: KeyboardEvent & Redrawable) => {
+                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+                        event.redraw = false
+                        return
+                    }
                     event.preventDefault()
                     stepBy(event.key === 'ArrowUp' ? 1 : -1)
                 },
             }),
-            attrs.unit == null ? null : m('span.m-input__affix', attrs.unit),
-            attrs.plain ? null : stepper(1, 'Increase', '+', value != null && attrs.max != null && value >= attrs.max),
+            attrs.unit == null ? null : m('span.m-input-affix', attrs.unit),
+            attrs.plain
+                ? null
+                : stepper(1, labels.increase ?? 'Increase', '+', value != null && attrs.max != null && value >= attrs.max),
         ])
         return this.field(attrs, error, control)
     }
@@ -206,7 +290,7 @@ export class FieldSelect<T> extends FieldComponent<T | null, FieldSelectAttrs<T 
         const selected = options.findIndex((option) => option.value === attrs.model.value)
         const control = m('div.m-select', [
             m(
-                'select.m-select__native',
+                'select.m-select-native',
                 {
                     ...this.controlAttrs(attrs, error),
                     selectedIndex: attrs.placeholder != null ? selected + 1 : selected,
@@ -229,6 +313,22 @@ export interface FieldRadioAttrs<T> extends FieldChoiceAttrs<T> {
     inline?: boolean | undefined
 }
 
+/** The radiogroup's own attrs: its name from the label, and the links to its help and error. */
+function radioGroupAttrs(
+    id: string,
+    attrs: Pick<FieldAttrs<unknown>, 'help' | 'label'>,
+    error: string | null,
+    required: boolean,
+) {
+    return {
+        'aria-describedby': error || attrs.help ? `${id}-note` : undefined,
+        'aria-invalid': error ? 'true' : undefined,
+        'aria-labelledby': attrs.label == null ? undefined : `${id}-label`,
+        'aria-required': required ? 'true' : undefined,
+        role: 'radiogroup',
+    }
+}
+
 export class FieldRadio<T> extends FieldComponent<T, FieldRadioAttrs<T>> {
     view({attrs}: Vnode<FieldRadioAttrs<T>>): Children {
         const error = this.error(attrs)
@@ -236,11 +336,7 @@ export class FieldRadio<T> extends FieldComponent<T, FieldRadioAttrs<T>> {
         const control = m(
             'div.m-choices',
             {
-                role: 'radiogroup',
-                'aria-labelledby': attrs.label == null ? undefined : `${this.id}-label`,
-                'aria-required': this.required(attrs) ? 'true' : undefined,
-                'aria-invalid': error ? 'true' : undefined,
-                'aria-describedby': error || attrs.help ? `${this.id}-note` : undefined,
+                ...radioGroupAttrs(this.id, attrs, error, this.required(attrs)),
                 'data-inline': attrs.inline ? '' : undefined,
             },
             options.map((option, i) =>
@@ -261,6 +357,63 @@ export class FieldRadio<T> extends FieldComponent<T, FieldRadioAttrs<T>> {
     }
 }
 
+export interface RadioCardOption<T> {
+    /** A line under the label, which the radio is described by. */
+    description?: Children
+    disabled?: boolean | undefined
+    /** An icon name from the registry, or any content, beside the label. */
+    icon?: Children
+    label: Children
+    value: T
+}
+
+export interface FieldRadioCardsAttrs<T> extends FieldAttrs<T> {
+    /** The narrowest a card gets before the grid drops a column. Defaults to `14rem`. */
+    minWidth?: string | undefined
+    options: ReadonlyArray<RadioCardOption<T>>
+}
+
+/**
+ * A radio group drawn as a grid of cards, for choices that need a sentence each. Each card is a
+ * native radio's label, so the keyboard is a radio group's: Tab enters at the chosen card and the
+ * arrow keys move the choice.
+ */
+export class FieldRadioCards<T> extends FieldComponent<T, FieldRadioCardsAttrs<T>> {
+    view({attrs}: Vnode<FieldRadioCardsAttrs<T>>): Children {
+        const error = this.error(attrs)
+        const control = m(
+            'div.m-radio-cards',
+            {
+                ...radioGroupAttrs(this.id, attrs, error, this.required(attrs)),
+                style: attrs.minWidth ? `--m-radio-card-min: ${attrs.minWidth}` : undefined,
+            },
+            attrs.options.map((option, i) => {
+                const id = `${this.id}-${i}`
+                const icon = typeof option.icon === 'string' ? m(Icon, {name: option.icon}) : option.icon
+                return m('label.m-radio-card', {for: id}, [
+                    m('input.m-radio', {
+                        'aria-describedby': option.description == null ? undefined : `${id}-description`,
+                        checked: option.value === attrs.model.value,
+                        disabled: attrs.disabled || option.disabled,
+                        id,
+                        name: this.id,
+                        type: 'radio',
+                        onchange: () => this.commit(attrs, option.value),
+                    }),
+                    icon == null ? null : m('span.m-radio-card-icon', {'aria-hidden': 'true'}, icon),
+                    m('span.m-radio-card-body', [
+                        m('span.m-radio-card-label', option.label),
+                        option.description == null
+                            ? null
+                            : m('span.m-radio-card-description', {id: `${id}-description`}, option.description),
+                    ]),
+                ])
+            }),
+        )
+        return this.field(attrs, error, control, undefined, true)
+    }
+}
+
 /** A row of buttons of which one is pressed: a radio group drawn as a single control. */
 export class FieldSegmented<T> extends FieldComponent<T, FieldChoiceAttrs<T> & {size?: 'sm' | 'md' | undefined}> {
     view({attrs}: Vnode<FieldChoiceAttrs<T> & {size?: 'sm' | 'md' | undefined}>): Children {
@@ -274,8 +427,8 @@ export class FieldSegmented<T> extends FieldComponent<T, FieldChoiceAttrs<T> & {
                 'data-size': attrs.size,
             },
             options.map((option, i) =>
-                m('label.m-segmented__option', [
-                    m('input.m-segmented__native', {
+                m('label.m-segmented-option', [
+                    m('input.m-segmented-native', {
                         type: 'radio',
                         name: this.id,
                         id: i === 0 ? this.id : `${this.id}-${i}`,
@@ -283,7 +436,7 @@ export class FieldSegmented<T> extends FieldComponent<T, FieldChoiceAttrs<T> & {
                         disabled: attrs.disabled || option.disabled,
                         onchange: () => this.commit(attrs, option.value),
                     }),
-                    m('span.m-segmented__label', option.label),
+                    m('span.m-segmented-label', option.label),
                 ]),
             ),
         )
@@ -294,11 +447,11 @@ export class FieldSegmented<T> extends FieldComponent<T, FieldChoiceAttrs<T> & {
 // ── Slider ───────────────────────────────────────────────────────────────────
 
 export interface FieldSliderAttrs extends FieldAttrs<number> {
-    min?: number | undefined
-    max?: number | undefined
-    step?: number | undefined
     /** How the value reads beside the track; `false` hides it. */
     format?: ((value: number) => Children) | false | undefined
+    max?: number | undefined
+    min?: number | undefined
+    step?: number | undefined
 }
 
 export class FieldSlider extends FieldComponent<number, FieldSliderAttrs> {
@@ -309,7 +462,7 @@ export class FieldSlider extends FieldComponent<number, FieldSliderAttrs> {
         const value = attrs.model.value
         const fill = max > min ? ((value - min) / (max - min)) * 100 : 0
         const control = m('div.m-slider', [
-            m('input.m-slider__native', {
+            m('input.m-slider-native', {
                 ...this.controlAttrs(attrs, error),
                 type: 'range',
                 min,
@@ -322,7 +475,7 @@ export class FieldSlider extends FieldComponent<number, FieldSliderAttrs> {
             }),
             attrs.format === false
                 ? null
-                : m('output.m-slider__value', {for: this.id}, attrs.format ? attrs.format(value) : value),
+                : m('output.m-slider-value', {for: this.id}, attrs.format ? attrs.format(value) : value),
         ])
         return this.field(attrs, error, control)
     }
@@ -358,7 +511,7 @@ export class FieldTags extends FieldComponent<string[], FieldTagsAttrs> {
                 m('span.m-tag', {key: tag}, [
                     tag,
                     m(
-                        'button.m-tag__remove',
+                        'button.m-tag-remove',
                         {
                             type: 'button',
                             'aria-label': `Remove ${tag}`,
@@ -373,7 +526,7 @@ export class FieldTags extends FieldComponent<string[], FieldTagsAttrs> {
                     ),
                 ]),
             ),
-            m('input.m-input__native', {
+            m('input.m-input-native', {
                 ...this.controlAttrs(attrs, error),
                 value: this.draft,
                 placeholder: tags.length ? undefined : attrs.placeholder,

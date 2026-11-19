@@ -12,6 +12,7 @@ import {
 import {copyGlobalStatesToContext} from '../../src/state/state'
 
 import sourceTemplate from './index.html'
+import designGuide from './design/index.html'
 import {getRoutes} from './routes'
 import {loadMarkdownFromDocs} from './markdown'
 import {getNavGuides, getNavMethods, getNavGuidesStructure, getNavMethodsStructure} from './nav'
@@ -72,6 +73,9 @@ const server = serve({
         ...bunConfig.routes,
         '/style.css': Bun.file(join(import.meta.dir, 'style.css')),
         '/logo.svg': Bun.file(join(sourceAssetsDir, 'logo.svg')),
+        // The design guide is a client-rendered app of its own, built from the component library.
+        '/design': designGuide,
+        '/design/*': designGuide,
     },
     ...(isDev && {development: {hmr: true, console: true}}),
     async fetch(req) {

@@ -1,0 +1,35 @@
+@layer mithril.components {
+    .m-pagination {
+        font-family: var(--m-font-sans);
+    }
+
+    .m-pagination-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--m-space-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .m-pagination-page {
+        min-width: var(--m-control-height-md);
+        padding-inline: var(--m-space-2);
+        font-variant-numeric: tabular-nums;
+
+        &[data-size='sm'] {
+            min-width: var(--m-control-height-sm);
+            padding-inline: var(--m-space-1);
+        }
+    }
+
+    .m-pagination-gap {
+        display: inline-grid;
+        place-items: center;
+        min-width: var(--m-control-height-sm);
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-sm);
+        user-select: none;
+    }
+}

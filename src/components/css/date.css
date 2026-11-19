@@ -1,0 +1,130 @@
+/* The date field: a text box with a calendar button, and the calendar dialog it opens. */
+
+@layer mithril.components {
+    .m-date .m-input {
+        padding-inline-end: var(--m-space-1);
+    }
+
+    .m-date-toggle {
+        display: inline-flex;
+        flex: none;
+    }
+
+    /* A `[popover]` is centred by the UA sheet; `place()` sets top and left instead. */
+    .m-date-panel {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: var(--m-space-3);
+        border: var(--m-border-width) solid var(--m-border);
+        border-radius: var(--m-radius-md);
+        background: var(--m-surface-overlay);
+        box-shadow: var(--m-shadow-3);
+        color: var(--m-ink);
+        font-family: var(--m-font-sans);
+        font-size: var(--m-font-size-sm);
+        line-height: var(--m-line-height);
+
+        &:popover-open {
+            animation: m-float-in var(--m-duration) var(--m-ease-out);
+        }
+    }
+
+    .m-date-head {
+        display: flex;
+        align-items: center;
+        gap: var(--m-space-1);
+        margin-block-end: var(--m-space-2);
+
+        &:dir(rtl) .m-icon {
+            scale: -1 1;
+        }
+    }
+
+    .m-date-heading {
+        flex: 1;
+        margin: 0;
+        color: var(--m-ink-strong);
+        font-size: var(--m-font-size-sm);
+        font-weight: var(--m-font-weight-semibold);
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .m-date-double {
+        display: inline-flex;
+
+        & .m-icon + .m-icon {
+            margin-inline-start: -0.6em;
+        }
+    }
+
+    .m-date-grid {
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+    }
+
+    .m-date-weekday {
+        width: var(--m-control-height-sm);
+        height: var(--m-control-height-sm);
+        padding: 0;
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-xs);
+        font-weight: var(--m-font-weight-medium);
+        text-align: center;
+    }
+
+    .m-date-day {
+        height: var(--m-control-height-sm);
+        padding: 0;
+        border-radius: var(--m-radius-sm);
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        cursor: pointer;
+        transition: background var(--m-duration-fast) var(--m-ease);
+
+        &:hover {
+            background: var(--m-hover);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: -2px;
+        }
+
+        &[aria-current='date'] {
+            color: var(--m-brand-ink);
+            font-weight: var(--m-font-weight-bold);
+            box-shadow: inset 0 0 0 var(--m-border-width) var(--m-brand-border);
+        }
+
+        &[aria-selected='true'] {
+            background: var(--m-brand);
+            color: var(--m-on-brand);
+            box-shadow: none;
+        }
+
+        &[aria-disabled='true'] {
+            color: var(--m-ink-subtle);
+            text-decoration: line-through;
+            cursor: not-allowed;
+
+            &:hover {
+                background: none;
+            }
+        }
+
+        @media (forced-colors: active) {
+            &[aria-selected='true'] {
+                forced-color-adjust: none;
+                background: Highlight;
+                color: HighlightText;
+            }
+
+            &[aria-disabled='true'] {
+                color: GrayText;
+            }
+        }
+    }
+}

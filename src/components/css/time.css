@@ -1,0 +1,68 @@
+/* The month and week pickers: the date field's panel, with a grid of the year's periods. */
+
+@layer mithril.components {
+    .m-period-grid {
+        border-collapse: separate;
+        border-spacing: 2px;
+        table-layout: fixed;
+    }
+
+    .m-period-cell {
+        min-width: var(--m-control-height-sm);
+        height: var(--m-control-height-sm);
+        padding: 0 var(--m-space-2);
+        border-radius: var(--m-radius-sm);
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background var(--m-duration-fast) var(--m-ease);
+
+        [data-columns='3'] & {
+            min-width: 4.5rem;
+        }
+
+        &:hover {
+            background: var(--m-hover);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: -2px;
+        }
+
+        &[aria-current='date'] {
+            color: var(--m-brand-ink);
+            font-weight: var(--m-font-weight-bold);
+            box-shadow: inset 0 0 0 var(--m-border-width) var(--m-brand-border);
+        }
+
+        &[aria-selected='true'] {
+            background: var(--m-brand);
+            color: var(--m-on-brand);
+            box-shadow: none;
+        }
+
+        &[aria-disabled='true'] {
+            color: var(--m-ink-subtle);
+            text-decoration: line-through;
+            cursor: not-allowed;
+
+            &:hover {
+                background: none;
+            }
+        }
+
+        @media (forced-colors: active) {
+            &[aria-selected='true'] {
+                forced-color-adjust: none;
+                background: Highlight;
+                color: HighlightText;
+            }
+
+            &[aria-disabled='true'] {
+                color: GrayText;
+            }
+        }
+    }
+}

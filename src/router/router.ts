@@ -73,13 +73,13 @@ type RouteTargetShape = {view?: unknown; onmatch?: RouteResolver['onmatch']; ren
 
 /** The attrs `m.route.Link` reads itself; any others go to the element it renders. */
 export interface LinkAttrs {
-    href?: string
-    selector?: string | ComponentType
-    options?: RouteOptions
-    params?: Record<string, unknown>
+    href?: string | undefined
+    selector?: string | ComponentType | undefined
+    options?: RouteOptions | undefined
+    params?: Record<string, unknown> | undefined
     disabled?: unknown
     onclick?: unknown
-    onafternavigate?: () => void
+    onafternavigate?: (() => void) | undefined
     [attr: string]: unknown
 }
 

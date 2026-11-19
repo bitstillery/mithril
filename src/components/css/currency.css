@@ -1,0 +1,12 @@
+@layer mithril.components {
+    .m-currency {
+        & .m-input-native {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* The step buttons run to the box's edges; the flex gap spaces the amount from them. */
+        &[data-stepper] {
+            padding-inline: 0;
+        }
+    }
+}

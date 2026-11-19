@@ -1,7 +1,8 @@
-import m, {MithrilComponent, signal, state} from '../../src/index'
+import m, {MithrilComponent, signal, state} from '../../../src/index'
 import {
     Badge,
     Button,
+    Icon,
     FieldSelect,
     FieldSwitch,
     FieldText,
@@ -11,22 +12,22 @@ import {
     Shell,
     ShellMenuButton,
     toast,
-} from '../../src/components'
-import {email, required, validation, validations} from '../../src/validation'
+} from '../../../src/components'
+import {email, required, validation, validations} from '../../../src/validation'
 import {accounts, toasts} from './state'
 
-import type {Children} from '../../src/render/vnode'
+import type {Children} from '../../../src/render/vnode'
 import type {Account, Role} from './state'
 
 /*
- * A Slack-shaped admin app in the Shell: channels and people in the nav, a list in the main column, and
+ * An admin app in the Shell: channels and people in the nav, a list in the main column, and
  * the selected row's form in the context panel. Every panel's state is a signal, so the specimen's
  * width switch, the menu button and the rows all drive the same layout.
  */
 
 const CHANNELS = [
     {id: 'general', unread: 0},
-    {id: 'buildings', unread: 4},
+    {id: 'design', unread: 4},
     {id: 'pipelines', unread: 0},
     {id: 'releases', unread: 12},
 ]
@@ -38,12 +39,12 @@ export const shell = {
     contextWidth: signal(380),
     channelsOpen: signal(true),
     peopleOpen: signal(true),
-    channel: signal('buildings'),
+    channel: signal('design'),
     selected: signal<Account | null>(null),
 }
 
 /** The context panel's form: a draft of the selected account, so Cancel leaves the row as it was. */
-const draft = state({name: '', email: '', role: 'player' as Role, active: true, note: ''}, 'sandbox.shell.draft')
+const draft = state({name: '', email: '', role: 'viewer' as Role, active: true, note: ''}, 'sandbox.shell.draft')
 const $v = validations({
     name: validation(draft.$name, [required]).minLength(2),
     email: validation(draft.$email, [required, email]),
@@ -62,7 +63,7 @@ function select(account: Account): void {
     shell.contextOpen.value = true
 }
 
-const ROLE_TONE = {admin: 'accent', builder: 'info', player: 'neutral'} as const
+const ROLE_TONE = {admin: 'brand', editor: 'info', viewer: 'neutral'} as const
 
 export class ShellDemo extends MithrilComponent {
     view(): Children {
@@ -92,11 +93,11 @@ export class ShellDemo extends MithrilComponent {
                     <NavGroup
                         title='Channels'
                         model={shell.channelsOpen}
-                        actions={<Button size='sm' variant='ghost' iconOnly icon='+' aria-label='Add channel' />}
+                        actions={<Button aria-label='Add channel' icon='plus' iconOnly size='sm' variant='ghost' />}
                     >
                         {CHANNELS.map((channel) => (
                             <NavItem
-                                icon='#'
+                                icon={<Icon name='menu' />}
                                 active={shell.channel.value === channel.id}
                                 badge={channel.unread || undefined}
                                 onclick={() => {
@@ -125,7 +126,7 @@ export class ShellDemo extends MithrilComponent {
                     <span style='flex: 1' />,
                     <Button
                         size='sm'
-                        variant={shell.contextOpen.value ? 'primary' : 'secondary'}
+                        pressed={shell.contextOpen.value}
                         onclick={() => {
                             if (!shell.selected.value) select(accounts[0]!)
                             else shell.contextOpen.value = !shell.contextOpen.value
@@ -138,10 +139,10 @@ export class ShellDemo extends MithrilComponent {
                 contextTitle={selected ? selected.name : 'Details'}
                 context={
                     selected ? (
-                        <div class='specimen__stack'>
+                        <div class='guide-stack'>
                             <FieldText model={draft.$name} validation={$v.name} label='Name' />
                             <FieldText model={draft.$email} validation={$v.email} type='email' label='Email' />
-                            <FieldSelect<Role> model={draft.$role} label='Role' options={['admin', 'builder', 'player']} />
+                            <FieldSelect<Role> model={draft.$role} label='Role' options={['admin', 'editor', 'viewer']} />
                             <FieldSwitch model={draft.$active} label='Active' help='A disabled account can’t sign in' />
                             <FieldTextarea model={draft.$note} label='Note' autosize placeholder='Only operators see this' />
                         </div>
@@ -159,7 +160,8 @@ export class ShellDemo extends MithrilComponent {
                         Cancel
                     </Button>,
                     <Button
-                        variant='primary'
+                        tone='brand'
+                        variant='solid'
                         disabled={!$v.$valid}
                         onclick={() => {
                             if (!$v.$validate() || !selected) return
@@ -186,9 +188,9 @@ export class ShellDemo extends MithrilComponent {
                                     .map((part) => part[0])
                                     .join('')}
                             </span>
-                            <span class='demo-row__text'>
+                            <span class='demo-row-text'>
                                 <strong>{account.name}</strong>
-                                <span>{account.builds} builds</span>
+                                <span>{account.edits} edits</span>
                             </span>
                             <Badge tone={ROLE_TONE[account.role]}>{account.role}</Badge>
                         </button>
@@ -198,19 +200,3 @@ export class ShellDemo extends MithrilComponent {
         )
     }
 }
-
-/** The demo full-page, at `?shell`. */
-export class ShellPage extends MithrilComponent {
-    view(): Children {
-        return (
-            <div style='height: 100dvh'>
-                <ShellDemo />
-            </div>
-        )
-    }
-}
-
-// `?details` opens the first account's form and `?nav` the nav drawer on load, for screenshots.
-const query = new URLSearchParams(location.search)
-if (query.has('details')) select(accounts[0]!)
-if (query.has('nav')) shell.navOpen.value = true

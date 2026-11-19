@@ -1,0 +1,322 @@
+/* The data grid: a table that scrolls under a sticky header, with selection, detail rows and a footer. */
+
+@layer mithril.components {
+    .m-data-grid {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border: var(--m-border-width) solid var(--m-border);
+        border-radius: var(--m-radius-md);
+        background: var(--m-surface-card);
+        color: var(--m-ink);
+        font-family: var(--m-font-sans);
+        font-size: var(--m-font-size-sm);
+        line-height: var(--m-line-height);
+    }
+
+    .m-data-grid-scroll {
+        overflow-x: auto;
+
+        /* With a height the grid scrolls inside it both ways, and the header sticks to its top. */
+        &[data-height] {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+    }
+
+    .m-data-grid-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: auto;
+
+        & th,
+        & td {
+            padding: var(--m-space-2) var(--m-space-3);
+            border-bottom: var(--m-border-width) solid var(--m-border);
+            text-align: start;
+            vertical-align: middle;
+
+            &[data-align='end'] {
+                text-align: end;
+                font-variant-numeric: tabular-nums;
+            }
+
+            &[data-align='center'] {
+                text-align: center;
+            }
+
+            &[data-truncate] {
+                max-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+        }
+
+        & th {
+            position: sticky;
+            z-index: 1;
+            top: 0;
+            background: var(--m-surface-raised);
+            color: var(--m-ink-muted);
+            font-size: var(--m-font-size-xs);
+            font-weight: var(--m-font-weight-semibold);
+            white-space: nowrap;
+        }
+
+        & tbody tr:last-child td {
+            border-bottom: 0;
+        }
+    }
+
+    .m-data-grid-control,
+    .m-data-grid-table :is(th, td).m-data-grid-control {
+        width: var(--m-control-height-sm);
+        padding-inline: var(--m-space-2);
+        text-align: center;
+    }
+
+    .m-data-grid-control-col {
+        width: calc(var(--m-control-height-sm) + var(--m-space-2) * 2);
+    }
+
+    .m-data-grid-sort {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--m-space-1);
+        padding: 0;
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+
+        & .m-icon {
+            opacity: 0.35;
+        }
+
+        &:hover {
+            color: var(--m-ink-strong);
+        }
+
+        &[data-dir] {
+            color: var(--m-brand-ink);
+
+            & .m-icon {
+                opacity: 1;
+            }
+        }
+
+        [data-align='end'] & {
+            flex-direction: row-reverse;
+        }
+    }
+
+    .m-data-grid-row {
+        transition: background var(--m-duration-fast) var(--m-ease);
+
+        &[data-tone] {
+            background: var(--m-tone-soft);
+        }
+
+        &[data-selected] {
+            background: var(--m-selected);
+        }
+
+        &[aria-current='true'] {
+            background: var(--m-selected);
+            box-shadow: inset 3px 0 0 var(--m-brand);
+        }
+
+        .m-data-grid-table[data-clickable] & {
+            cursor: pointer;
+
+            &:hover {
+                background: var(--m-hover);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--m-focus-ring);
+            outline-offset: -2px;
+        }
+    }
+
+    .m-data-grid-toggle .m-icon {
+        transition: rotate var(--m-duration-fast) var(--m-ease);
+
+        [aria-expanded='true'] > & {
+            rotate: 90deg;
+        }
+
+        &:dir(rtl) {
+            scale: -1 1;
+        }
+    }
+
+    .m-data-grid-detail > td {
+        padding: var(--m-space-3) var(--m-space-4);
+        background: var(--m-surface-sunken);
+        box-shadow: var(--m-shadow-inset);
+    }
+
+    .m-data-grid-state > td {
+        padding: var(--m-space-6) var(--m-space-4);
+        color: var(--m-ink-muted);
+        text-align: center;
+
+        &[data-tone='danger'] {
+            color: var(--m-danger-ink);
+        }
+    }
+
+    .m-data-grid-loading {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--m-space-2);
+    }
+
+    .m-data-grid-more {
+        display: flex;
+        justify-content: center;
+        padding: var(--m-space-2);
+    }
+
+    .m-data-grid-sentinel {
+        width: 1px;
+        height: 1px;
+    }
+
+    .m-data-grid-selection {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--m-space-3);
+        padding: var(--m-space-2) var(--m-space-3);
+        border-bottom: var(--m-border-width) solid var(--m-brand-border);
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
+        background: var(--m-brand-soft);
+        color: var(--m-brand-ink);
+    }
+
+    .m-data-grid-selected {
+        font-weight: var(--m-font-weight-semibold);
+    }
+
+    .m-data-grid-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--m-space-2);
+        margin-inline-start: auto;
+    }
+
+    .m-data-grid-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--m-space-3);
+        padding: var(--m-space-2) var(--m-space-3);
+        border-top: var(--m-border-width) solid var(--m-border);
+        color: var(--m-ink-muted);
+    }
+
+    .m-data-grid-count {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .m-column-picker-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--m-space-1);
+        min-width: 12rem;
+        padding: var(--m-space-2);
+    }
+
+    .m-column-picker-item {
+        display: flex;
+        align-items: center;
+        gap: var(--m-space-2);
+        padding: var(--m-space-1) var(--m-space-2);
+        border-radius: var(--m-radius-sm);
+        cursor: pointer;
+
+        &:hover {
+            background: var(--m-hover);
+        }
+    }
+}
+
+/* The filter bar above a grid: inline fields, a panel with the rest, and a chip per active filter. */
+@layer mithril.components {
+    .m-filter-bar {
+        display: flex;
+        flex-direction: column;
+        gap: var(--m-space-2);
+    }
+
+    .m-filter-bar-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--m-space-3);
+
+        /* Inline fields carry no help, so their reserved note line would only push the row apart. */
+        & .m-field-note[aria-hidden='true'] {
+            display: none;
+        }
+    }
+
+    .m-filter-bar-inline {
+        flex: 1 1 16rem;
+        max-width: 28rem;
+    }
+
+    .m-filter-bar-panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--m-space-3);
+        width: min(24rem, 90vw);
+        padding: var(--m-space-3);
+    }
+
+    .m-filter-bar-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--m-space-2);
+    }
+
+    .m-filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--m-space-1);
+        min-height: 1.75rem;
+        padding-inline: var(--m-space-3) var(--m-space-1);
+        border: var(--m-border-width) solid var(--m-brand-border);
+        border-radius: var(--m-radius-full);
+        background: var(--m-brand-soft);
+        color: var(--m-brand-ink);
+        font-size: var(--m-font-size-sm);
+    }
+
+    .m-filter-chip-remove {
+        display: inline-grid;
+        place-items: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--m-radius-full);
+        background: none;
+        color: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--m-hover);
+        }
+    }
+}

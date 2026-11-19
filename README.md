@@ -36,8 +36,9 @@ bun add @bitstillery/mithril
 Guides: [setup](docs/site/content/index.md), [signals](docs/site/content/signals.md),
 [state](docs/site/content/state.md), [SSR](docs/site/content/ssr.md),
 [store](docs/site/content/store.md); the rest of [`docs/site/content/`](docs/site/content/) covers
-core Mithril. Example apps: [`examples/state/`](examples/state/), [`examples/ssr/`](examples/ssr/), and the
-component library's sandbox, [`examples/components/`](examples/components/).
+core Mithril. Example apps: [`examples/state/`](examples/state/) and [`examples/ssr/`](examples/ssr/). The
+component library's design guide, which shows and tests every component, is
+[`docs/site/design/`](docs/site/design/): `cd docs/site && bun run dev`, then open `/design`.
 
 ## Development
 

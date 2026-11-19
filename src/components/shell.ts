@@ -22,35 +22,32 @@ import type {Model} from './core'
  */
 
 export interface ShellAttrs {
+    class?: string | undefined
+    /** Close the nav drawer when a link or `[data-close-nav]` inside it is clicked. Default true. */
+    closeNavOnSelect?: boolean | undefined
+    /** The context panel's content; leave it out for a shell without one. */
+    context?: Children
+    /** Under the context's content, outside its scroll: Save and Cancel for a form in it. */
+    contextFooter?: Children
+    contextLabel?: string | undefined
+    contextOpen?: Model<boolean> | undefined
+    contextTitle?: Children
+    contextWidth?: Model<number> | undefined
+    /** Under the main content, outside its scroll: a composer, a pager, a form's buttons. */
+    footer?: Children
+    /** The main column's header: a title, actions. Put a `ShellMenuButton` first. */
+    header?: Children
     /** The navigation panel's scrolling content. */
     nav: Children
+    /** Below the nav's content: the signed-in person, settings. */
+    navFooter?: Children
     /** Above the nav's content: the app's name, a workspace switcher. */
     navHeader?: Children
-    /** Below it: the signed-in person, settings. */
-    navFooter?: Children
     navLabel?: string | undefined
     /** Whether the nav drawer is open, where it is one. Without it the narrow layout has no nav. */
     navOpen?: Model<boolean> | undefined
     /** The nav's width in px on wide and medium layouts; draggable when given. */
     navWidth?: Model<number> | undefined
-
-    /** The main column's header: a title, actions. Put a `ShellMenuButton` first. */
-    header?: Children
-    /** Under the main content, outside its scroll: a composer, a pager, a form's buttons. */
-    footer?: Children
-
-    /** The context panel's content; leave it out for a shell without one. */
-    context?: Children
-    contextTitle?: Children
-    /** Under the context's content, outside its scroll: Save and Cancel for a form in it. */
-    contextFooter?: Children
-    contextOpen?: Model<boolean> | undefined
-    contextWidth?: Model<number> | undefined
-    contextLabel?: string | undefined
-
-    /** Close the nav drawer when a link or `[data-close-nav]` inside it is clicked. Default true. */
-    closeNavOnSelect?: boolean | undefined
-    class?: string | undefined
 }
 
 /** Below this width the nav is a drawer; the CSS container query uses the same number. */
@@ -102,9 +99,9 @@ export class Shell extends MithrilComponent<ShellAttrs> {
                     event.preventDefault()
                 },
             },
-            m('div.m-shell__grid', [
+            m('div.m-shell-grid', [
                 m(
-                    'nav.m-shell__nav',
+                    'nav.m-shell-nav',
                     {
                         'aria-label': attrs.navLabel ?? 'Navigation',
                         onclick: (event: MouseEvent) => {
@@ -113,23 +110,23 @@ export class Shell extends MithrilComponent<ShellAttrs> {
                             if (target?.closest('a[href], [data-close-nav]')) closeNav()
                         },
                     },
-                    attrs.navHeader == null ? null : m('div.m-shell__nav-head', attrs.navHeader),
-                    m('div.m-shell__scroll', attrs.nav),
-                    attrs.navFooter == null ? null : m('div.m-shell__nav-foot', attrs.navFooter),
+                    attrs.navHeader == null ? null : m('div.m-shell-nav-head', attrs.navHeader),
+                    m('div.m-shell-scroll', attrs.nav),
+                    attrs.navFooter == null ? null : m('div.m-shell-nav-foot', attrs.navFooter),
                     attrs.navWidth
                         ? m(ResizeHandle, {model: attrs.navWidth, edge: 'end', ...NAV_WIDTH, label: 'Resize navigation'})
                         : null,
                 ),
                 m(
-                    'main.m-shell__main',
-                    attrs.header == null ? null : m('header.m-shell__header', attrs.header),
-                    m('div.m-shell__content', children),
-                    attrs.footer == null ? null : m('footer.m-shell__footer', attrs.footer),
+                    'main.m-shell-main',
+                    attrs.header == null ? null : m('header.m-shell-header', attrs.header),
+                    m('div.m-shell-content', children),
+                    attrs.footer == null ? null : m('footer.m-shell-footer', attrs.footer),
                 ),
                 attrs.context == null
                     ? null
                     : m(
-                          'aside.m-shell__context',
+                          'aside.m-shell-context',
                           {
                               'aria-label': attrs.contextLabel ?? 'Details',
                               // Closed, it is still in the tree so it can slide out, but not reachable.
@@ -143,16 +140,16 @@ export class Shell extends MithrilComponent<ShellAttrs> {
                                     label: 'Resize details',
                                 })
                               : null,
-                          m('header.m-shell__context-head', [
-                              m('h2.m-shell__context-title', attrs.contextTitle),
+                          m('header.m-shell-context-head', [
+                              m('h2.m-shell-context-title', attrs.contextTitle),
                               attrs.contextOpen ? m(CloseButton, {onclick: closeContext, label: 'Close details'}) : null,
                           ]),
-                          m('div.m-shell__scroll', {'data-padded': ''}, attrs.context),
-                          attrs.contextFooter == null ? null : m('footer.m-shell__context-foot', attrs.contextFooter),
+                          m('div.m-shell-scroll', {'data-padded': ''}, attrs.context),
+                          attrs.contextFooter == null ? null : m('footer.m-shell-context-foot', attrs.contextFooter),
                       ),
             ]),
             // Behind a drawer; which drawers have one is the stylesheet's call, per layout.
-            m('div.m-shell__scrim', {
+            m('div.m-shell-scrim', {
                 'aria-hidden': 'true',
                 onclick: () => {
                     closeNav()
@@ -168,12 +165,12 @@ export class Shell extends MithrilComponent<ShellAttrs> {
 }
 
 interface ResizeAttrs {
-    model: Model<number>
     /** Which edge of its panel the handle sits on: `end` drags right to grow, `start` drags left. */
     edge: 'start' | 'end'
-    min: number
-    max: number
     label: string
+    max: number
+    min: number
+    model: Model<number>
 }
 
 /**
@@ -184,7 +181,7 @@ class ResizeHandle extends MithrilComponent<ResizeAttrs> {
     view({attrs}: Vnode<ResizeAttrs>): Children {
         const clamp = (n: number) => Math.round(Math.min(attrs.max, Math.max(attrs.min, n)))
         const sign = attrs.edge === 'end' ? 1 : -1
-        return m('div.m-shell__resize', {
+        return m('div.m-shell-resize', {
             role: 'separator',
             tabindex: 0,
             'aria-orientation': 'vertical',
@@ -230,7 +227,7 @@ class ResizeHandle extends MithrilComponent<ResizeAttrs> {
 export class ShellMenuButton extends MithrilComponent<{model: Model<boolean>; label?: string}> {
     view({attrs}: Vnode<{model: Model<boolean>; label?: string}>): Children {
         return m(
-            'button.m-shell__menu',
+            'button.m-shell-menu',
             {
                 type: 'button',
                 'aria-label': attrs.label ?? 'Open navigation',
@@ -239,7 +236,7 @@ export class ShellMenuButton extends MithrilComponent<{model: Model<boolean>; la
                     attrs.model.value = !attrs.model.value
                 },
             },
-            m('span.m-shell__menu-bars', {'aria-hidden': 'true'}),
+            m('span.m-shell-menu-bars', {'aria-hidden': 'true'}),
         )
     }
 }
@@ -247,11 +244,11 @@ export class ShellMenuButton extends MithrilComponent<{model: Model<boolean>; la
 // ── Navigation content ───────────────────────────────────────────────────────
 
 export interface NavGroupAttrs {
-    title: Children
-    /** Open while true; the title then toggles it. Without a model the group is always open. */
-    model?: Model<boolean> | undefined
     /** Right of the title, outside the toggle: an "add" button. */
     actions?: Children
+    /** Open while true; the title then toggles it. Without a model the group is always open. */
+    model?: Model<boolean> | undefined
+    title: Children
 }
 
 /** A titled run of `NavItem`s, as a sidebar's "Channels" section is. */
@@ -259,10 +256,10 @@ export class NavGroup extends MithrilComponent<NavGroupAttrs> {
     view({attrs, children}: Vnode<NavGroupAttrs>): Children {
         const open = attrs.model?.value ?? true
         return m('div.m-nav-group', {'data-open': open ? '' : undefined}, [
-            m('div.m-nav-group__head', [
+            m('div.m-nav-group-head', [
                 attrs.model
                     ? m(
-                          'button.m-nav-group__title',
+                          'button.m-nav-group-title',
                           {
                               type: 'button',
                               'aria-expanded': open ? 'true' : 'false',
@@ -270,28 +267,28 @@ export class NavGroup extends MithrilComponent<NavGroupAttrs> {
                                   attrs.model!.value = !open
                               },
                           },
-                          m('span.m-nav-group__chevron', {'aria-hidden': 'true'}),
+                          m('span.m-nav-group-chevron', {'aria-hidden': 'true'}),
                           attrs.title,
                       )
-                    : m('span.m-nav-group__title', attrs.title),
-                attrs.actions == null ? null : m('div.m-nav-group__actions', attrs.actions),
+                    : m('span.m-nav-group-title', attrs.title),
+                attrs.actions == null ? null : m('div.m-nav-group-actions', attrs.actions),
             ]),
-            open ? m('div.m-nav-group__items', {role: 'list'}, children) : null,
+            open ? m('div.m-nav-group-items', {role: 'list'}, children) : null,
         ])
     }
 }
 
 export interface NavItemAttrs {
-    href?: string | undefined
-    onclick?: ((event: MouseEvent) => unknown) | undefined
     /** The current page: highlighted, and `aria-current`. */
     active?: boolean | undefined
-    icon?: Children
     /** A count after the label; a number above 0 also makes the label strong, as unread does. */
     badge?: Children
+    class?: string | undefined
+    href?: string | undefined
+    icon?: Children
     /** Dimmed: archived, offline, muted. */
     muted?: boolean | undefined
-    class?: string | undefined
+    onclick?: ((event: MouseEvent) => unknown) | undefined
 }
 
 export class NavItem extends MithrilComponent<NavItemAttrs> {
@@ -311,9 +308,9 @@ export class NavItem extends MithrilComponent<NavItemAttrs> {
                 // A button inside the nav closes the drawer as a link does.
                 'data-close-nav': attrs.href ? undefined : '',
             },
-            attrs.icon == null ? null : m('span.m-nav-item__icon', {'aria-hidden': 'true'}, attrs.icon),
-            m('span.m-nav-item__label', children),
-            attrs.badge == null ? null : m('span.m-nav-item__badge', attrs.badge),
+            attrs.icon == null ? null : m('span.m-nav-item-icon', {'aria-hidden': 'true'}, attrs.icon),
+            m('span.m-nav-item-label', children),
+            attrs.badge == null ? null : m('span.m-nav-item-badge', attrs.badge),
         )
     }
 }

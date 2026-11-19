@@ -1,0 +1,20 @@
+/* Two fields side by side as one: each end keeps its own note for its own error, the group's note says the order is wrong. */
+
+@layer mithril.components {
+    .m-range {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--m-space-2);
+
+        & > .m-field {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    .m-range-dash {
+        align-self: flex-start;
+        line-height: var(--m-control-height-md);
+        color: var(--m-ink-muted);
+    }
+}

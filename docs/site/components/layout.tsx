@@ -274,6 +274,7 @@ export class Layout extends MithrilComponent<LayoutAttrs> {
                                 },
                                 'Support',
                             )}
+                            <a href='/design'>Design</a>
                             <a href='https://github.com/bitstillery/mithril'>GitHub</a>
                         </nav>
                     </section>

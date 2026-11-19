@@ -1,0 +1,163 @@
+@layer mithril.components {
+    .m-stepper {
+        --m-stepper-marker: var(--m-control-height-sm);
+
+        display: flex;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-family: var(--m-font-sans);
+        color: var(--m-ink);
+
+        &[data-orientation='vertical'] {
+            flex-direction: column;
+        }
+    }
+
+    .m-stepper-step {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        min-width: 0;
+
+        /* The line to the next step. */
+        &::after {
+            content: '';
+            background: var(--m-border-strong);
+        }
+
+        &:last-child::after {
+            content: none;
+        }
+
+        &[data-state='complete']::after {
+            background: var(--m-brand);
+        }
+
+        [data-orientation='horizontal'] > & {
+            flex: 1;
+
+            &:last-child {
+                flex: none;
+            }
+
+            &::after {
+                flex: 1;
+                min-width: var(--m-space-4);
+                height: 2px;
+                margin-block-start: calc(var(--m-stepper-marker) / 2 - 1px);
+                margin-inline: var(--m-space-2);
+            }
+        }
+
+        [data-orientation='vertical'] > & {
+            padding-block-end: var(--m-space-5);
+
+            &:last-child {
+                padding-block-end: 0;
+            }
+
+            &::after {
+                position: absolute;
+                inset-block: calc(var(--m-stepper-marker) + var(--m-space-1)) var(--m-space-1);
+                inset-inline-start: calc(var(--m-stepper-marker) / 2 - 1px);
+                width: 2px;
+            }
+        }
+    }
+
+    .m-stepper-trigger {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--m-space-2);
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        border-radius: var(--m-radius-sm);
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+
+        &:is(button) {
+            cursor: pointer;
+
+            &:hover .m-stepper-label {
+                text-decoration: underline;
+                text-underline-offset: 0.2em;
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--m-focus-ring);
+                outline-offset: 2px;
+            }
+        }
+    }
+
+    .m-stepper-marker {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--m-stepper-marker);
+        height: var(--m-stepper-marker);
+        border: 2px solid var(--m-border-strong);
+        border-radius: var(--m-radius-full);
+        background: var(--m-surface-card);
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-sm);
+        font-weight: var(--m-font-weight-semibold);
+        font-variant-numeric: tabular-nums;
+
+        & .m-icon {
+            width: var(--m-icon-size-sm);
+            height: var(--m-icon-size-sm);
+        }
+
+        [data-state='current'] & {
+            border-color: var(--m-brand);
+            background: var(--m-brand-soft);
+            color: var(--m-brand-ink);
+        }
+
+        [data-state='complete'] & {
+            border-color: var(--m-brand);
+            background: var(--m-brand);
+            color: var(--m-on-brand);
+        }
+
+        [data-disabled] & {
+            opacity: 0.55;
+        }
+    }
+
+    .m-stepper-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        min-height: var(--m-stepper-marker);
+        justify-content: center;
+    }
+
+    .m-stepper-label {
+        font-size: var(--m-font-size-sm);
+        font-weight: var(--m-font-weight-medium);
+        line-height: var(--m-line-height-tight);
+        color: var(--m-ink-muted);
+
+        [data-state='current'] & {
+            font-weight: var(--m-font-weight-semibold);
+            color: var(--m-ink-strong);
+        }
+
+        [data-state='complete'] & {
+            color: var(--m-ink);
+        }
+    }
+
+    .m-stepper-description {
+        font-size: var(--m-font-size-xs);
+        line-height: var(--m-line-height-tight);
+        color: var(--m-ink-muted);
+    }
+}
