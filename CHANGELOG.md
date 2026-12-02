@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.13.0](https://github.com/bitstillery/mithril/compare/v3.12.3...v3.13.0) (2026-12-02)
+
+### Features
+
+- **charts:** add bar charts, line charts and a stat tile ([756bbee](https://github.com/bitstillery/mithril/commit/756bbee21c8f906cd6dcdd1368b7f55859298edb))
+
 ### [3.12.3](https://github.com/bitstillery/mithril/compare/v3.12.2...v3.12.3) (2026-10-08)
 
 ### Bug Fixes
