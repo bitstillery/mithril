@@ -33,6 +33,11 @@
             "import": "./src/router/index.ts",
             "default": "./src/router/index.ts"
         },
+        "./charts": {
+            "import": "./src/charts/index.ts",
+            "default": "./src/charts/index.ts"
+        },
+        "./charts.css": "./src/charts/charts.css",
         "./ssr-context": {
             "import": "./src/ssr/context.ts",
             "default": "./src/ssr/context.ts"

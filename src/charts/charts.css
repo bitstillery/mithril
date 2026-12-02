@@ -1,0 +1,524 @@
+/*
+ * The colours, for an app to replace by its own. The series are in an order in which neighbours can be told apart
+ * with every kind of colour blindness; a replacement needs that check too, against its own surface.
+ */
+
+:where(:root) {
+    --m-chart-surface: #fcfcfb;
+    --m-chart-ink: #0b0b0b;
+    --m-chart-ink-muted: #52514e;
+    --m-chart-grid: #e4e3df;
+    --m-chart-baseline: #a3a29c;
+    --m-chart-1: #2a78d6;
+    --m-chart-2: #eb6834;
+    --m-chart-3: #1baf7a;
+    --m-chart-4: #eda100;
+    --m-chart-5: #e87ba4;
+    --m-chart-6: #008300;
+    --m-chart-7: #6250d6;
+    --m-chart-8: #e34948;
+    --m-chart-other: #8f8e88;
+    --m-chart-good: #007a00;
+    --m-chart-bad: #c92a2a;
+}
+
+:where([data-theme='dark']) {
+    --m-chart-surface: #1a1a19;
+    --m-chart-ink: #f0efec;
+    --m-chart-ink-muted: #c3c2b7;
+    --m-chart-grid: #383835;
+    --m-chart-baseline: #6f6e69;
+    --m-chart-1: #3987e5;
+    --m-chart-2: #d95926;
+    --m-chart-3: #199e70;
+    --m-chart-4: #c98500;
+    --m-chart-5: #d55181;
+    --m-chart-6: #0ca30c;
+    --m-chart-7: #9085e9;
+    --m-chart-8: #e66767;
+    --m-chart-other: #8f8e88;
+    --m-chart-good: #4cc24c;
+    --m-chart-bad: #f08080;
+}
+
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-theme='light'])) {
+        --m-chart-surface: #1a1a19;
+        --m-chart-ink: #f0efec;
+        --m-chart-ink-muted: #c3c2b7;
+        --m-chart-grid: #383835;
+        --m-chart-baseline: #6f6e69;
+        --m-chart-1: #3987e5;
+        --m-chart-2: #d95926;
+        --m-chart-3: #199e70;
+        --m-chart-4: #c98500;
+        --m-chart-5: #d55181;
+        --m-chart-6: #0ca30c;
+        --m-chart-7: #9085e9;
+        --m-chart-8: #e66767;
+        --m-chart-other: #8f8e88;
+        --m-chart-good: #4cc24c;
+        --m-chart-bad: #f08080;
+    }
+}
+
+.m-chart {
+    --m-chart-height: 240px;
+
+    color: var(--m-chart-ink);
+    container: m-chart / inline-size;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.8125rem;
+    gap: 12px;
+    margin: 0;
+    min-width: 0;
+}
+
+.m-chart-header {
+    align-items: baseline;
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+
+    & figcaption {
+        font-size: 0.9375rem;
+        font-weight: 600;
+    }
+}
+
+.m-chart-switch {
+    background: none;
+    border: 0;
+    color: var(--m-chart-ink-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    font: inherit;
+    padding: 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+        color: var(--m-chart-ink);
+    }
+}
+
+.m-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    & li {
+        align-items: center;
+        display: flex;
+        gap: 6px;
+    }
+}
+
+.m-chart-key {
+    border-radius: 2px;
+    flex-shrink: 0;
+    height: 10px;
+    width: 10px;
+}
+
+.m-chart-grid {
+    background: var(--m-chart-grid);
+    pointer-events: none;
+    position: absolute;
+}
+
+.m-chart-baseline {
+    background: var(--m-chart-baseline);
+}
+
+/* Categories from left to right, between their axes. */
+
+.m-chart-axes {
+    column-gap: 8px;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    padding-top: 8px;
+
+    & .m-chart-grid {
+        height: 1px;
+        left: 0;
+        right: 0;
+    }
+
+    & .m-chart-band.m-chart-active {
+        background: color-mix(in oklab, transparent, var(--m-chart-ink) 6%);
+    }
+}
+
+.m-chart-with-end-labels {
+    grid-template-columns: max-content minmax(0, 1fr) minmax(0, max-content);
+}
+
+.m-chart-ticks {
+    color: var(--m-chart-ink-muted);
+    display: grid;
+    font-variant-numeric: tabular-nums;
+    height: var(--m-chart-height);
+    position: relative;
+    text-align: right;
+
+    /* On top of each other, so that the widest gives the column its width. */
+
+    & span {
+        align-self: end;
+        grid-area: 1 / 1;
+        line-height: 1;
+        position: relative;
+        translate: 0 50%;
+    }
+}
+
+.m-chart-plot {
+    height: var(--m-chart-height);
+    position: relative;
+}
+
+.m-chart-plot,
+.m-chart-rows {
+    border-radius: 4px;
+
+    &:focus-visible {
+        outline: 2px solid var(--m-chart-1);
+        outline-offset: 4px;
+    }
+}
+
+.m-chart-bands {
+    display: flex;
+    inset: 0;
+    position: absolute;
+}
+
+.m-chart-band {
+    display: flex;
+    flex: 1 1 0;
+    gap: 2px;
+    justify-content: center;
+    min-width: 0;
+
+    /* Not in percent: that is of the whole plot, and leaves no room for bars with many categories. */
+    padding-inline: 2px;
+
+    & .m-chart-slot {
+        flex: 1 1 0;
+        max-width: 24px;
+        position: relative;
+    }
+
+    & .m-chart-bar {
+        width: 100%;
+    }
+
+    & .m-chart-bar-outer {
+        border-radius: 4px 4px 0 0;
+    }
+
+    & .m-chart-bar-outer.m-chart-bar-negative {
+        border-radius: 0 0 4px 4px;
+    }
+
+    /* The gap between the parts of a stack, which the outer part doesn't need. */
+
+    & .m-chart-bar:not(.m-chart-bar-outer) {
+        background-clip: content-box;
+        border-top: 2px solid var(--m-chart-surface);
+    }
+}
+
+.m-chart-bar {
+    box-sizing: border-box;
+    position: absolute;
+}
+
+.m-chart-categories {
+    color: var(--m-chart-ink-muted);
+    display: flex;
+    grid-column: 2;
+    padding-top: 8px;
+
+    /* A name may run over the places beside it that show none. */
+
+    & span {
+        display: flex;
+        flex: 1 1 0;
+        justify-content: center;
+        min-width: 0;
+        text-align: center;
+    }
+}
+
+.m-chart-end-labels {
+    height: var(--m-chart-height);
+    position: relative;
+
+    & span {
+        display: block;
+        line-height: 1.5;
+        max-width: 100%;
+        overflow: hidden;
+        position: absolute;
+        text-overflow: ellipsis;
+        translate: 0 50%;
+        white-space: nowrap;
+    }
+}
+
+.m-chart-with-end-labels .m-chart-end-labels {
+    width: 6rem;
+}
+
+/* The legend has the names too, and some of the periods are enough to read the others. */
+
+@container m-chart (width < 560px) {
+    .m-chart-with-end-labels {
+        grid-template-columns: max-content minmax(0, 1fr);
+
+        & .m-chart-end-labels {
+            display: none;
+        }
+    }
+
+    .m-chart-category-half {
+        visibility: hidden;
+    }
+}
+
+@container m-chart (width < 400px) {
+    .m-chart-category-quarter {
+        visibility: hidden;
+    }
+}
+
+.m-chart-lines {
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    position: absolute;
+    width: 100%;
+
+    & path {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2px;
+    }
+}
+
+.m-chart-dot {
+    border: 2px solid var(--m-chart-surface);
+    border-radius: 50%;
+    height: 12px;
+    pointer-events: none;
+    position: absolute;
+    translate: -50% 50%;
+    width: 12px;
+}
+
+.m-chart-crosshair {
+    background: var(--m-chart-baseline);
+    bottom: 0;
+    position: absolute;
+    top: 0;
+    width: 1px;
+}
+
+/* Categories below each other, with room for their names. */
+
+.m-chart-rows {
+    column-gap: 12px;
+    display: grid;
+    grid-template-columns: fit-content(35%) minmax(0, 1fr);
+    row-gap: 2px;
+}
+
+.m-chart-row {
+    align-items: center;
+    border-radius: 4px;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+
+    &.m-chart-active {
+        background: color-mix(in oklab, transparent, var(--m-chart-ink) 6%);
+    }
+
+    & .m-chart-grid {
+        bottom: -2px;
+        top: 0;
+        width: 1px;
+    }
+
+    & .m-chart-slot {
+        height: 16px;
+        position: relative;
+    }
+
+    & .m-chart-bar {
+        height: 100%;
+    }
+
+    & .m-chart-bar-outer {
+        border-radius: 0 4px 4px 0;
+    }
+
+    & .m-chart-bar-outer.m-chart-bar-negative {
+        border-radius: 4px 0 0 4px;
+    }
+
+    & .m-chart-bar:not(.m-chart-bar-outer) {
+        border-right: 2px solid var(--m-chart-surface);
+    }
+
+    & .m-chart-readout {
+        top: calc(100% + 4px);
+    }
+}
+
+.m-chart-row-label {
+    overflow: hidden;
+    padding-inline-start: 4px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.m-chart-track {
+    display: grid;
+    gap: 2px;
+
+    /* The last tick is centred on the edge. */
+    margin-inline-end: 2em;
+    padding-block: 5px;
+    position: relative;
+}
+
+/* Room for the value at the end of the longest bar. */
+
+.m-chart-with-values .m-chart-track {
+    margin-inline-end: 7em;
+}
+
+.m-chart-value {
+    font-variant-numeric: tabular-nums;
+    padding-inline-start: 6px;
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    white-space: nowrap;
+}
+
+.m-chart-row-ticks {
+    color: var(--m-chart-ink-muted);
+
+    & .m-chart-track {
+        height: 1.75em;
+    }
+
+    & .m-chart-track span {
+        position: absolute;
+        translate: -50% 0;
+    }
+}
+
+.m-chart-readout {
+    background: var(--m-chart-surface);
+    border: 1px solid var(--m-chart-grid);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+    padding: 8px 12px;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    width: max-content;
+    z-index: 1;
+}
+
+.m-chart-readout-title {
+    color: var(--m-chart-ink-muted);
+    margin-bottom: 4px;
+}
+
+.m-chart-readout-row {
+    align-items: center;
+    display: flex;
+    gap: 6px;
+
+    & .m-chart-key {
+        height: 3px;
+        width: 12px;
+    }
+
+    & strong {
+        font-variant-numeric: tabular-nums;
+    }
+
+    & span:last-child {
+        color: var(--m-chart-ink-muted);
+    }
+}
+
+.m-chart-table {
+    max-height: 60vh;
+    overflow: auto;
+
+    & table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    & th,
+    & td {
+        border-bottom: 1px solid var(--m-chart-grid);
+        font-variant-numeric: tabular-nums;
+        padding: 6px 8px;
+        text-align: right;
+    }
+
+    & th {
+        font-weight: 600;
+    }
+
+    & th:first-child {
+        text-align: left;
+    }
+
+    & tbody th {
+        font-weight: 400;
+    }
+}
+
+.m-stat {
+    color: var(--m-chart-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.m-stat-label,
+.m-stat-delta {
+    color: var(--m-chart-ink-muted);
+    font-size: 0.8125rem;
+}
+
+.m-stat-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.m-stat-good {
+    color: var(--m-chart-good);
+}
+
+.m-stat-bad {
+    color: var(--m-chart-bad);
+}
