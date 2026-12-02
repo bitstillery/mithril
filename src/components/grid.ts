@@ -118,6 +118,43 @@ export interface DataGridAttrs<R> {
     sort?: Model<TableSort | null> | undefined
     /** The number of rows there are, loaded or not; shows the count in the footer. Null when unknown. */
     total?: number | null | undefined
+    /**
+     * Window the rows over `total`: the scrollbar spans the whole list from the start, only the rows
+     * in view are rendered, and the grid asks for the ones it lacks. `rows` stays the loaded rows,
+     * for the selection.
+     */
+    virtual?: GridWindow<R> | undefined
+}
+
+/** A list of known length that the app loads as it scrolls into view; every row has one height. */
+export interface GridWindow<R> {
+    /** The rows in view, `[start, end)` with the overscan: load the ones not loaded yet. */
+    onrange: (start: number, end: number) => void
+    /** Rows rendered beyond each edge of the view; 10 by default. */
+    overscan?: number | undefined
+    /** The row at an index of the whole list, once loaded. */
+    rowAt: (index: number) => R | undefined
+    /** A row's height in px until the first rendered row is measured; 36 by default. */
+    rowHeight?: number | undefined
+}
+
+/** Rows a window renders before it knows the viewport. */
+const INITIAL_WINDOW = 40
+
+/** The part of the viewport where `el` can show: the window, clipped by every ancestor that scrolls or clips. */
+function visibleBand(el: HTMLElement): {bottom: number; top: number} {
+    let top = 0
+    let bottom = window.innerHeight
+    let node = el.parentElement
+    for (let depth = 0; node && depth < 64; depth++) {
+        if (getComputedStyle(node).overflowY !== 'visible') {
+            const rect = node.getBoundingClientRect()
+            top = Math.max(top, rect.top)
+            bottom = Math.min(bottom, rect.bottom)
+        }
+        node = node.parentElement
+    }
+    return {bottom, top}
 }
 
 /** Elements inside a row that handle their own press; a press on them doesn't press the row. */
@@ -155,13 +192,100 @@ interface Redrawable {
 export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
     private id = ''
     private observer: IntersectionObserver | null = null
+    /** A virtual grid's rendered rows, `[start, end)`, and the range last reported to the app. */
+    private range = {end: 0, start: 0}
+    private reported = ''
+    private rowHeight = 0
+    private dom: HTMLElement | null = null
+    private listening = false
+    private frame = 0
+    private readonly onscroll = (): void => {
+        if (this.frame) return
+        this.frame = requestAnimationFrame(() => {
+            this.frame = 0
+            this.sync()
+        })
+    }
 
     override oninit(): void {
         this.id = uid('grid')
     }
 
+    override oncreate(vnode: Vnode<DataGridAttrs<R>>): void {
+        this.dom = vnode.dom as HTMLElement
+        this.sync()
+    }
+
+    override onupdate(vnode: Vnode<DataGridAttrs<R>>): void {
+        this.dom = vnode.dom as HTMLElement
+        this.sync()
+    }
+
     override onremove(): void {
         this.observer?.disconnect()
+        this.detach()
+    }
+
+    private detach(): void {
+        if (!this.listening) return
+        document.removeEventListener('scroll', this.onscroll, {capture: true})
+        window.removeEventListener('resize', this.onscroll)
+        this.listening = false
+        if (this.frame) cancelAnimationFrame(this.frame)
+        this.frame = 0
+    }
+
+    /*
+     * A virtual grid's rows follow the scroll, wherever it happens: in the grid's own box with a
+     * height, or in any container around it (scroll events are caught on the document). The window is
+     * the tbody's overlap with the visible band in row heights, measured on the first real row, so the
+     * spacers keep the scroll height at total × row height. A changed window redraws; the app hears
+     * each new range once.
+     */
+    private sync(): void {
+        const attrs = this.latest
+        const virtual = attrs?.virtual
+        const total = attrs?.total
+        if (!virtual || total == null || !this.dom) {
+            this.detach()
+            return
+        }
+        // Without layout (a server render, a test DOM) the first rows stand and are reported.
+        const body =
+            typeof this.dom.querySelector === 'function' && typeof getComputedStyle === 'function'
+                ? this.dom.querySelector('tbody')
+                : null
+        if (body) {
+            if (!this.listening) {
+                document.addEventListener('scroll', this.onscroll, {capture: true, passive: true})
+                window.addEventListener('resize', this.onscroll)
+                this.listening = true
+            }
+            const measured = body.querySelector('tr.m-data-grid-row')?.getBoundingClientRect().height
+            if (measured) this.rowHeight = measured
+            const height = this.rowHeight || virtual.rowHeight || 36
+            const view = visibleBand(body)
+            const top = body.getBoundingClientRect().top
+            const overscan = virtual.overscan ?? 10
+            const start = Math.min(total, Math.max(0, Math.floor((view.top - top) / height) - overscan))
+            const end = Math.min(total, Math.max(start, Math.ceil((view.bottom - top) / height) + overscan))
+            if (start !== this.range.start || end !== this.range.end) {
+                this.range = {end, start}
+                m.redraw()
+            }
+        }
+        const {start, end} = this.window(total)
+        const range = `${start}:${end}`
+        if (range !== this.reported) {
+            this.reported = range
+            virtual.onrange(start, end)
+        }
+    }
+
+    /** The rows to render: the measured window, or the first rows until there is one. */
+    private window(total: number): {end: number; start: number} {
+        if (this.range.end === 0) return {end: Math.min(total, INITIAL_WINDOW), start: 0}
+        return {end: Math.min(total, this.range.end), start: Math.min(total, this.range.start)}
     }
 
     /*
@@ -235,7 +359,9 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                       labels.count?.(attrs.rows.length, total) ??
                           (total == null
                               ? `${number.format(attrs.rows.length)} rows`
-                              : `${number.format(attrs.rows.length)} of ${number.format(total)}`),
+                              : attrs.virtual
+                                ? `${number.format(total)} rows`
+                                : `${number.format(attrs.rows.length)} of ${number.format(total)}`),
                   )
         const pager =
             attrs.page && attrs.pages != null && attrs.pages > 1
@@ -393,7 +519,8 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                 ),
             )
         }
-        if (attrs.rows.length === 0) {
+        const virtual = attrs.virtual && attrs.total != null ? attrs.virtual : null
+        if (virtual ? attrs.total === 0 : attrs.rows.length === 0) {
             return m(
                 'tbody',
                 attrs.loading
@@ -409,7 +536,7 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
         const clickable = !!attrs.onrowclick || !!attrs.active
         const rows: ElementVnode[] = []
 
-        attrs.rows.forEach((row, index) => {
+        const render = (row: R, index: number): void => {
             const key = attrs.rowKey(row)
             const open = expandable && expanded.value.includes(key)
             const detailId = `${this.id}-detail-${index}`
@@ -540,8 +667,45 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                     ),
                 )
             }
-        })
-        if (attrs.loading) rows.push(loadingRow)
+        }
+        if (!virtual) {
+            attrs.rows.forEach(render)
+            if (attrs.loading) rows.push(loadingRow)
+            return m('tbody', rows)
+        }
+
+        const {start, end} = this.window(attrs.total ?? 0)
+        const height = this.rowHeight || virtual.rowHeight || 36
+        const spacer = (key: string, count: number) =>
+            count > 0
+                ? m(
+                      'tr.m-data-grid-spacer',
+                      {'aria-hidden': 'true', key},
+                      m('td', {colspan: span, style: `height: ${count * height}px`}),
+                  )
+                : null
+        const controls = (selection ? 1 : 0) + (expandable ? 1 : 0)
+        const top = spacer('spacer-start', start)
+        if (top) rows.push(top)
+        for (let index = start; index < end; index++) {
+            const row = virtual.rowAt(index)
+            if (row !== undefined) {
+                render(row, index)
+                continue
+            }
+            rows.push(
+                m(
+                    'tr.m-data-grid-placeholder',
+                    {'aria-hidden': 'true', key: `placeholder-${index}`, style: `height: ${height}px`},
+                    [
+                        ...Array.from({length: controls}, () => m('td.m-data-grid-control')),
+                        ...columns.map((column) => m('td', {'data-align': column.align}, m('span.m-data-grid-skeleton'))),
+                    ],
+                ),
+            )
+        }
+        const bottom = spacer('spacer-end', (attrs.total ?? 0) - end)
+        if (bottom) rows.push(bottom)
         return m('tbody', rows)
     }
 }

@@ -184,6 +184,45 @@
         padding: var(--m-space-2);
     }
 
+    /* A virtual grid's stand-ins: spacers keep the scroll height, a placeholder holds a row not yet loaded. */
+    .m-data-grid-table .m-data-grid-spacer > td {
+        padding: 0;
+        border: 0;
+    }
+
+    .m-data-grid-table .m-data-grid-placeholder > td {
+        border-bottom: var(--m-border-width) solid var(--m-border);
+    }
+
+    .m-data-grid-skeleton {
+        display: inline-block;
+        width: 70%;
+        max-width: 8rem;
+        height: 0.7em;
+        border-radius: var(--m-radius-sm);
+        background: var(--m-surface-sunken);
+        vertical-align: middle;
+        animation: m-data-grid-pulse 1.2s ease-in-out infinite alternate;
+
+        [data-align='end'] > & {
+            width: 2.5rem;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+    }
+
+    @keyframes m-data-grid-pulse {
+        from {
+            opacity: 0.45;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
     .m-data-grid-sentinel {
         width: 1px;
         height: 1px;

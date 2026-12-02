@@ -65,6 +65,9 @@ export const $s = state(
 )
 
 // Not in `state()`: an array or object there becomes a nested state, and these are replaced whole.
+/** The cases filter in the range slider specimen: open at both ends until a thumb moves. */
+export const cases = signal<Range<number>>({from: 40, to: null})
+
 export const tags = signal<string[]>(['signals', 'ssr'])
 export const languages = signal<string[]>(['nl', 'en'])
 export const files = signal<File[]>([])

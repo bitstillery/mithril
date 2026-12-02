@@ -13,6 +13,7 @@ import {
     FieldRadio,
     FieldSegmented,
     FieldSelect,
+    FieldRangeSlider,
     FieldSlider,
     FieldSwitch,
     FieldTags,
@@ -36,7 +37,7 @@ import {
 
 import {Rules, Specimen} from '../frame'
 import {ShellDemo, shell} from '../shell_demo'
-import {$demo, $s, $signup, $v, accounts, interests, sort, tags, toasts} from '../state'
+import {$demo, $s, $signup, $v, accounts, cases, interests, sort, tags, toasts} from '../state'
 
 import type {Column} from '../../../../src/components'
 import type {Children} from '../../../../src/render/vnode'
@@ -295,6 +296,9 @@ function forms(): Children {
                         step={0.05}
                     />
                 </Grid>
+            </Specimen>
+            <Specimen models={{cases: () => cases.value}} title='Range slider'>
+                <FieldRangeSlider format={(v) => `${v} cs`} label='Cases in stock' max={600} min={0} model={cases} step={10} />
             </Specimen>
             <Specimen models={{tags: () => tags.value}} title='Tags'>
                 <FieldTags

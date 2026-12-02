@@ -108,6 +108,28 @@ describe('DataGrid', () => {
         expect(findAll(root, byClass('m-data-grid-detail'))).toHaveLength(1)
     })
 
+    test('a virtual grid renders a window of the total, placeholders for rows not loaded, and asks for them', async () => {
+        const ranges: [number, number][] = []
+        const loaded = rows
+        m.mount(root, {
+            view: () =>
+                m(DataGrid<Row>, {
+                    columns,
+                    rowKey: (r) => r.id,
+                    rows: loaded,
+                    total: 10_000,
+                    virtual: {onrange: (start, end) => ranges.push([start, end]), rowAt: (index) => loaded[index]},
+                }),
+        })
+        await settle()
+        expect(findAll(root, byClass('m-data-grid-row'))).toHaveLength(3)
+        const placeholders = findAll(root, byClass('m-data-grid-placeholder'))
+        expect(placeholders.length).toBeGreaterThan(0)
+        expect(placeholders.length).toBeLessThan(100)
+        expect(findAll(root, byClass('m-data-grid-spacer'))).toHaveLength(1)
+        expect(ranges[0]?.[0]).toBe(0)
+    })
+
     test('no rows shows the empty text', () => {
         m.mount(root, {view: () => m(DataGrid<Row>, {columns, labels: {empty: 'None'}, rowKey: (r) => r.id, rows: []})})
         expect(findAll(root, byClass('m-data-grid-state'))).toHaveLength(1)

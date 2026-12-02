@@ -136,11 +136,11 @@ export {
 } from './time'
 export type {FieldMonthAttrs, FieldPeriodAttrs, FieldTimeAttrs, FieldWeekAttrs, PeriodLabels} from './time'
 
-export {FieldDateRange, FieldNumberRange} from './range'
-export type {FieldDateRangeAttrs, FieldNumberRangeAttrs, Range, RangeLabels} from './range'
+export {FieldDateRange, FieldNumberRange, FieldRangeSlider} from './range'
+export type {FieldDateRangeAttrs, FieldNumberRangeAttrs, FieldRangeSliderAttrs, Range, RangeLabels} from './range'
 
 export {ColumnPicker, DataGrid, NO_SELECTION, isSelected, selectionCount} from './grid'
-export type {ColumnPickerAttrs, DataGridAttrs, DataGridLabels, GridColumn, GridSelection, RowKey} from './grid'
+export type {ColumnPickerAttrs, DataGridAttrs, DataGridLabels, GridColumn, GridSelection, GridWindow, RowKey} from './grid'
 
 export {FilterBar, isActive, withFilter} from './filters'
 export type {

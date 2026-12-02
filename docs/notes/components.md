@@ -185,6 +185,11 @@ and a context panel right, for whatever main has selected. `NavGroup` and `NavIt
 - **Load more is a sentinel under an `IntersectionObserver`, plus a button** for keyboards and when
   the observer can't fire. The sentinel only exists while nothing loads, so each load observes a
   fresh element.
+- **A virtual grid windows rows over a known `total`**: spacer rows keep the scroll height at total ×
+  row height from the start, so the scrollbar tells where you are. Rows have one height, measured on
+  the first real row, which is why detail rows don't mix with it. The visible band is the viewport
+  clipped by every scrolling ancestor and scroll events are caught on the document, so the grid
+  needn't know whether it or the page scrolls.
 - **The header sticks with `position: sticky`**, not a cloned table: one table keeps the columns
   aligned and the header announced with its cells.
 - **Filters are data** (`FilterDefinition`): the `FilterBar` draws a library field per filter and

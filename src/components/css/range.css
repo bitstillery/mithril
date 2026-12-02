@@ -17,4 +17,135 @@
         line-height: var(--m-control-height-md);
         color: var(--m-ink-muted);
     }
+
+    /*
+     * Two native range inputs stacked on one track. Only their thumbs take the pointer, so each can be
+     * grabbed where the other's track lies; a press elsewhere on the slider is the component's, which
+     * takes the nearer thumb there, so the whole height of the slider is a place to grab. The track
+     * runs between the thumbs' centres at either bound, so nothing of it shows past them. Track and
+     * thumbs are in the brand's ink, which holds against the surface in both themes.
+     */
+    .m-range-slider {
+        --thumb: 18px;
+        --track: 4px;
+        --accent: var(--m-brand-ink);
+
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+        row-gap: var(--m-space-1);
+        min-height: var(--m-control-height-md);
+        cursor: pointer;
+        touch-action: none;
+    }
+
+    .m-range-slider-track,
+    .m-range-slider-native {
+        grid-area: 1 / 1;
+    }
+
+    .m-range-slider-track {
+        position: relative;
+        height: var(--track);
+        margin-inline: calc(var(--thumb) / 2);
+        border-radius: var(--m-radius-full);
+        background: color-mix(in oklch, var(--m-ink) 14%, transparent);
+    }
+
+    .m-range-slider-fill {
+        position: absolute;
+        inset-block: 0;
+        left: calc(100% * var(--m-range-from, 0));
+        right: calc(100% * (1 - var(--m-range-to, 1)));
+        border-radius: inherit;
+        background: var(--accent);
+    }
+
+    .m-range-slider-native {
+        appearance: none;
+        width: 100%;
+        height: calc(var(--thumb) + 10px);
+        margin: 0;
+        background: transparent;
+        pointer-events: none;
+
+        &::-webkit-slider-runnable-track {
+            height: var(--thumb);
+            background: transparent;
+        }
+
+        &::-moz-range-track {
+            background: transparent;
+        }
+
+        &::-webkit-slider-thumb {
+            appearance: none;
+            box-sizing: border-box;
+            width: var(--thumb);
+            height: var(--thumb);
+            border: 3px solid var(--m-surface-card);
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow:
+                0 0 0 1px color-mix(in oklch, var(--m-ink) 22%, transparent),
+                0 1px 3px oklch(0% 0 0deg / 25%);
+            cursor: grab;
+            pointer-events: auto;
+            transition: box-shadow var(--m-duration-fast) var(--m-ease);
+        }
+
+        &::-moz-range-thumb {
+            box-sizing: border-box;
+            width: var(--thumb);
+            height: var(--thumb);
+            border: 3px solid var(--m-surface-card);
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow:
+                0 0 0 1px color-mix(in oklch, var(--m-ink) 22%, transparent),
+                0 1px 3px oklch(0% 0 0deg / 25%);
+            cursor: grab;
+            pointer-events: auto;
+            transition: box-shadow var(--m-duration-fast) var(--m-ease);
+        }
+
+        &:is(:hover, :focus-visible, :active):not(:disabled) {
+            outline: 0;
+
+            &::-webkit-slider-thumb {
+                box-shadow:
+                    0 0 0 1px color-mix(in oklch, var(--m-ink) 22%, transparent),
+                    0 0 0 7px color-mix(in oklch, var(--accent) 18%, transparent);
+            }
+
+            &::-moz-range-thumb {
+                box-shadow:
+                    0 0 0 1px color-mix(in oklch, var(--m-ink) 22%, transparent),
+                    0 0 0 7px color-mix(in oklch, var(--accent) 18%, transparent);
+            }
+        }
+
+        &:active:not(:disabled) {
+            &::-webkit-slider-thumb {
+                cursor: grabbing;
+            }
+
+            &::-moz-range-thumb {
+                cursor: grabbing;
+            }
+        }
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    /* The two ends under the thumbs they belong to. */
+    .m-range-slider-value {
+        display: flex;
+        justify-content: space-between;
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-sm);
+        font-variant-numeric: tabular-nums;
+    }
 }
