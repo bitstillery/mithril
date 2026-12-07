@@ -522,3 +522,69 @@
 .m-stat-bad {
     color: var(--m-chart-bad);
 }
+
+.m-sparkline {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+.m-sparkline-plot {
+    display: block;
+    height: 2.5rem;
+    overflow: visible;
+    width: 100%;
+
+    & path {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2;
+    }
+
+    & .m-sparkline-compared {
+        opacity: 0.6;
+        stroke-dasharray: 3 3;
+        stroke-width: 1.5;
+    }
+
+    & .m-sparkline-end {
+        stroke-width: 6;
+    }
+}
+
+.m-sparkline-legend {
+    align-items: center;
+    color: var(--m-chart-ink-muted);
+    display: grid;
+    font-size: 0.75rem;
+    gap: 8px;
+    grid-template-columns: auto 1fr auto;
+
+    & ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        justify-content: center;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    & li {
+        align-items: center;
+        display: flex;
+        gap: 6px;
+    }
+}
+
+.m-sparkline-key {
+    border-top: 2px solid;
+    width: 14px;
+
+    &.m-sparkline-compared {
+        border-top-style: dashed;
+        opacity: 0.6;
+    }
+}

@@ -1,7 +1,7 @@
 ---
 topic: charts
 triggers: [src/charts, BarChart, LineChart, StatTile, '--m-chart-1', charts.css]
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 # Charts
@@ -19,3 +19,7 @@ updated: 2026-12-02
   Reordering or replacing them needs that check again. Some of the light ones are below 3:1 against the surface,
   which is why the table is always there.
 - **At most eight series have a colour**; the rest is grey. More hues cannot be told apart, so group the data instead.
+- **A sparkline has no axes, no table and no numbers.** It only shows a direction, next to a `StatTile` that has the
+  number; its `label` says in words what it shows, because the lines say nothing to a screen reader. What it is
+  compared with is dashed, so the two are told apart without colour too. With a comparison or `ends` it gets one
+  small line under it naming the lines and the span: two bare lines next to a number read as a rendering glitch.

@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test'
 
 import m from '../../src/server'
-import {BarChart, LineChart, StatTile} from '../../src/charts'
+import {BarChart, LineChart, Sparkline, StatTile} from '../../src/charts'
 import {niceScale, position} from '../../src/charts/scale'
 import {runWithContext} from '../../src/ssr/context'
 
@@ -121,5 +121,65 @@ describe('StatTile', () => {
         expect(await tile()).not.toContain('m-stat-good')
         expect(await tile(true)).toContain('m-stat-good')
         expect(await tile(false)).toContain('m-stat-bad')
+    })
+})
+
+describe('Sparkline', () => {
+    test('draws a line per series, the others as what the first is compared with', async () => {
+        const html = await render(
+            m(Sparkline, {
+                label: 'Turnover this month against last month',
+                series: [
+                    {name: 'This month', values: [1, 3]},
+                    {name: 'Last month', values: [2, 2, 4]},
+                ],
+            }),
+        )
+        expect(html).toContain('aria-label="Turnover this month against last month"')
+        // A line per series and the mark where the first is now.
+        expect(html.match(/<path/g)?.length).toBe(3)
+        expect(html).toContain('m-sparkline-compared')
+    })
+
+    test('spans the length it is given, so a series still filling up ends early', async () => {
+        const html = await render(m(Sparkline, {label: 'So far', length: 5, series: [{name: 'Now', values: [0, 4]}]}))
+        expect(html).toContain('d="M0,100L25,0"')
+    })
+
+    test('breaks the line where a value is missing', async () => {
+        const html = await render(m(Sparkline, {label: 'Gap', series: [{name: 'Now', values: [1, null, 1]}]}))
+        expect(html).toContain('d="M0,0M100,0"')
+    })
+
+    test('says under the line which line is which and what the width spans', async () => {
+        const html = await render(
+            m(Sparkline, {
+                ends: ['1 Dec', '31 Dec'],
+                label: 'Turnover',
+                series: [
+                    {name: 'This month', values: [1, 3]},
+                    {name: 'Last month', values: [2, 2, 4]},
+                ],
+            }),
+        )
+        expect(html).toContain('This month')
+        expect(html).toContain('Last month')
+        expect(html).toContain('1 Dec')
+        expect(html).toContain('31 Dec')
+    })
+
+    test('has no line under it for a single series without ends', async () => {
+        const html = await render(m(Sparkline, {label: 'Alone', series: [{name: 'Now', values: [1, 2]}]}))
+        expect(html).not.toContain('m-sparkline-legend')
+    })
+
+    test('marks where the line is now', async () => {
+        const html = await render(m(Sparkline, {label: 'Now', length: 3, series: [{name: 'Now', values: [0, 4]}]}))
+        expect(html).toContain('d="M50,0L50,0"')
+    })
+
+    test('can span only its values, for one that never nears zero', async () => {
+        const html = await render(m(Sparkline, {fromZero: false, label: 'Margin', series: [{name: 'Now', values: [15, 16]}]}))
+        expect(html).toContain('d="M0,100L100,0"')
     })
 })
