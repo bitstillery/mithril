@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.14.0](https://github.com/bitstillery/mithril/compare/v3.13.0...v3.14.0) (2026-12-07)
+
+### Features
+
+- **charts:** add a sparkline ([04e67d8](https://github.com/bitstillery/mithril/commit/04e67d8d5c76fe58c79214ee82fc517e22622137))
+
 ## [3.13.0](https://github.com/bitstillery/mithril/compare/v3.12.3...v3.13.0) (2026-12-02)
 
 ### Features
