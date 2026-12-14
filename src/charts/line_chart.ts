@@ -6,13 +6,19 @@ import type {Children} from '../render/vnode'
 import type {ChartAttrs, ChartSeries} from './chart'
 import type {Scale} from './scale'
 
-export type LineChartAttrs = ChartAttrs
+export interface LineChartAttrs extends ChartAttrs {
+    /**
+     * Zero on the scale whatever the values. Without it, values far from zero get a scale of their own range, which
+     * shows their changes but makes a small one look large, and a second line close to zero changes the whole scale.
+     */
+    fromZero?: boolean | undefined
+}
 
 const MAX_END_LABELS = 4
 /** In percent of the height: closer than a line of text, names would cover each other. */
 const END_LABEL_DISTANCE = 9
 
-/** Shows how values change over periods. The scale starts at zero unless all values are far from it. */
+/** Shows how values change over periods. The scale starts at zero unless all values are far from it, or `fromZero`. */
 export class LineChart extends Chart<LineChartAttrs> {
     private x(attrs: LineChartAttrs, index: number): number {
         return ((index + 0.5) / attrs.categories.length) * 100
@@ -72,7 +78,7 @@ export class LineChart extends Chart<LineChartAttrs> {
         const lowest = Math.min(...values)
         // One value has nothing to compare with but zero.
         const isFarFromZero = values.length > 1 && lowest > 0 && lowest > Math.max(...values) / 2
-        const scale = this.scale(attrs, !isFarFromZero)
+        const scale = this.scale(attrs, attrs.fromZero === true || !isFarFromZero)
         const active = this.active.value
         return this.axes(
             attrs,

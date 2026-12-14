@@ -92,6 +92,13 @@ describe('LineChart', () => {
         expect(await lines(98)).not.toContain('m-chart-end-labels')
     })
 
+    test('values far from zero get their own range, unless the scale is asked to start at zero', async () => {
+        const chart = (fromZero?: boolean) =>
+            render(m(LineChart, {categories: ['1', '2'], fromZero, series: [{name: 'A', values: [40, 48]}]}))
+        expect(await chart()).not.toContain('<span style="bottom: 0%">0</span>')
+        expect(await chart(true)).toContain('<span style="bottom: 0%">0</span>')
+    })
+
     test('renders without values', async () => {
         expect(await render(m(LineChart, {categories: ['1'], series: [{name: 'A', values: [null]}]}))).not.toContain('NaN')
     })
