@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.15.0](https://github.com/bitstillery/mithril/compare/v3.14.0...v3.15.0) (2026-12-14)
+
+### Features
+
+- **charts:** let a line chart start its scale at zero ([fec9a0b](https://github.com/bitstillery/mithril/commit/fec9a0bb667586770d9cba92b0a1a58e65b8368e))
+
 ## [3.14.0](https://github.com/bitstillery/mithril/compare/v3.13.0...v3.14.0) (2026-12-07)
 
 ### Features
