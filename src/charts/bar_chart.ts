@@ -66,7 +66,7 @@ export class BarChart extends Chart<BarChartAttrs> {
                 attrs.categories.map((_, index) =>
                     m(
                         'div.m-chart-band',
-                        {...this.target(index), class: this.active.value === index ? 'm-chart-active' : undefined},
+                        {...this.target(attrs, index), class: this.active.value === index ? 'm-chart-active' : undefined},
                         this.bars(attrs, index).map((place) =>
                             m(
                                 'div.m-chart-slot',
@@ -89,7 +89,7 @@ export class BarChart extends Chart<BarChartAttrs> {
                 const value = single?.values[index] ?? null
                 return m(
                     'div.m-chart-row',
-                    {...this.target(index), class: this.active.value === index ? 'm-chart-active' : undefined},
+                    {...this.target(attrs, index), class: this.active.value === index ? 'm-chart-active' : undefined},
                     m('span.m-chart-row-label', {title: category}, category),
                     m(
                         'div.m-chart-track',

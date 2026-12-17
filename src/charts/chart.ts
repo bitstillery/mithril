@@ -30,6 +30,8 @@ export interface ChartAttrs {
     /** How a value is written along the axis, where it has less room; compact by default. */
     formatTick?: ((value: number) => string) | undefined
     labels?: ChartLabels | undefined
+    /** The category read out on hover or with the arrow keys, and null when none is any more. */
+    onactive?: ((index: number | null) => void) | undefined
     /** A fixed order: the colour of a series is that of its place. */
     series: readonly ChartSeries[]
     title?: string | undefined
@@ -82,11 +84,18 @@ export abstract class Chart<A extends ChartAttrs> extends MithrilComponent<A> {
         return niceScale(totals, fromZero)
     }
 
+    protected activate(attrs: A, index: number | null): void {
+        if (this.active.value !== index) {
+            this.active.value = index
+            attrs.onactive?.(index)
+        }
+    }
+
     /** What makes a category readable: it answers to the pointer over all of its room, not only over its marks. */
-    protected target(index: number) {
+    protected target(attrs: A, index: number) {
         return {
             onpointerenter: () => {
-                this.active.value = index
+                this.activate(attrs, index)
             },
         }
     }
@@ -96,21 +105,21 @@ export abstract class Chart<A extends ChartAttrs> extends MithrilComponent<A> {
         return {
             'aria-label': attrs.title,
             onblur: () => {
-                this.active.value = null
+                this.activate(attrs, null)
             },
             onkeydown: (event: KeyboardEvent) => {
                 const step = {ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1}[event.key]
                 if (event.key === 'Escape') {
-                    this.active.value = null
+                    this.activate(attrs, null)
                 } else if (step) {
                     event.preventDefault()
                     const last = attrs.categories.length - 1
                     const from = this.active.value ?? (step > 0 ? -1 : last + 1)
-                    this.active.value = Math.min(last, Math.max(0, from + step))
+                    this.activate(attrs, Math.min(last, Math.max(0, from + step)))
                 }
             },
             onpointerleave: () => {
-                this.active.value = null
+                this.activate(attrs, null)
             },
             role: 'group',
             tabindex: 0,
@@ -242,7 +251,7 @@ export abstract class Chart<A extends ChartAttrs> extends MithrilComponent<A> {
                     'button.m-chart-switch',
                     {
                         onclick: () => {
-                            this.active.value = null
+                            this.activate(attrs, null)
                             this.table.value = !this.table.value
                         },
                         type: 'button',

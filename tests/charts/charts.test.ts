@@ -6,6 +6,8 @@ import {niceScale, position} from '../../src/charts/scale'
 import {runWithContext} from '../../src/ssr/context'
 
 import type {Vnode} from '../../src/render/vnode'
+import domMock from '../helpers/dom_mock'
+import mBrowser from '../../src/index'
 
 function render(vnode: Vnode): Promise<string> {
     return runWithContext({stateRegistry: new Map()}, async () => (await m.renderToString(vnode)).html)
@@ -101,6 +103,34 @@ describe('LineChart', () => {
 
     test('renders without values', async () => {
         expect(await render(m(LineChart, {categories: ['1'], series: [{name: 'A', values: [null]}]}))).not.toContain('NaN')
+    })
+})
+
+describe('reading out a category', () => {
+    function find(node: any, matches: (node: any) => boolean): any[] {
+        const found = matches(node) ? [node] : []
+        return found.concat(...Array.from(node.childNodes ?? [], (child) => find(child, matches)))
+    }
+
+    function fire($window: any, node: any, kind: string): void {
+        const event = $window.document.createEvent('Events')
+        event.initEvent(kind, false, true)
+        node.dispatchEvent(event)
+    }
+
+    test('tells which one, once per change, and none when the pointer leaves', () => {
+        const $window = domMock()
+        const root = $window.document.createElement('div') as unknown as Element
+        const read: (number | null)[] = []
+        mBrowser.mount(root, {view: () => mBrowser(LineChart, {...months, onactive: (index) => read.push(index)})})
+        const bands = find(root, (node) => String(node.className).split(' ').includes('m-chart-band'))
+        const [group] = find(root, (node) => node.getAttribute?.('role') === 'group')
+        fire($window, bands[1], 'pointerenter')
+        fire($window, bands[1], 'pointerenter')
+        fire($window, bands[2], 'pointerenter')
+        fire($window, group, 'pointerleave')
+        expect(read).toEqual([1, 2, null])
+        mBrowser.mount(root, null)
     })
 })
 

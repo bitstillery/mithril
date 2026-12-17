@@ -99,7 +99,7 @@ export class LineChart extends Chart<LineChartAttrs> {
                 ...attrs.series.flatMap((series, place) => this.dots(attrs, scale, series, place)),
                 m(
                     'div.m-chart-bands',
-                    attrs.categories.map((_, index) => m('div.m-chart-band', this.target(index))),
+                    attrs.categories.map((_, index) => m('div.m-chart-band', this.target(attrs, index))),
                 ),
             ],
             this.endLabels(attrs, scale),
