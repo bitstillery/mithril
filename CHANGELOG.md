@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [3.16.0](https://github.com/bitstillery/mithril/compare/v3.15.0...v3.16.0) (2026-12-17)
+
+### Features
+
+- **charts:** tell the page which category is read out ([bc076e2](https://github.com/bitstillery/mithril/commit/bc076e219d32a94026842107e8f3511c06dc9404))
+
+### Bug Fixes
+
+- **charts:** keep a category name on one line ([595a009](https://github.com/bitstillery/mithril/commit/595a00970159b4d88365a5b59cf610a4fc60b596))
+
 ## [3.15.0](https://github.com/bitstillery/mithril/compare/v3.14.0...v3.15.0) (2026-12-14)
 
 ### Features
