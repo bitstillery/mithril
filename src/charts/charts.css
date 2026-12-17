@@ -253,6 +253,7 @@
         justify-content: center;
         min-width: 0;
         text-align: center;
+        white-space: nowrap;
     }
 }
 
