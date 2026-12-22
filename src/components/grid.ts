@@ -107,6 +107,8 @@ export interface DataGridAttrs<R> {
     rowLabel?: ((row: R, index: number) => string) | undefined
     rowKey: (row: R) => RowKey
     rows: readonly R[]
+    /** Whether a row has a detail to open; a row without one gets no disclosure button. */
+    rowExpandable?: ((row: R) => boolean) | undefined
     /** Whether a row may be selected; a row that can't shows a disabled checkbox. */
     rowSelectable?: ((row: R) => boolean) | undefined
     rowTone?: ((row: R) => Tone | undefined) | undefined
@@ -540,7 +542,8 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
 
         const render = (row: R, index: number): void => {
             const key = attrs.rowKey(row)
-            const open = expandable && expanded.value.includes(key)
+            const openable = expandable && (attrs.rowExpandable?.(row) ?? true)
+            const open = openable && expanded.value.includes(key)
             const detailId = `${this.id}-detail-${index}`
             const press = (event: Event) => {
                 if (attrs.active) attrs.active.value = key
@@ -573,30 +576,32 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                 cells.push(
                     m(
                         'td.m-data-grid-control',
-                        m(
-                            'button.m-button.m-data-grid-toggle',
-                            {
-                                'aria-controls': open ? detailId : undefined,
-                                'aria-expanded': open ? 'true' : 'false',
-                                'aria-label': open
-                                    ? (labels.collapse?.(name(row, index)) ?? `Hide details of ${name(row, index)}`)
-                                    : (labels.expand?.(name(row, index)) ?? `Show details of ${name(row, index)}`),
-                                'data-icon-only': '',
-                                'data-size': 'sm',
-                                'data-tone': 'neutral',
-                                'data-variant': 'ghost',
-                                type: 'button',
-                                onclick: () => {
-                                    const keys = expanded.value
-                                    expanded.value = open
-                                        ? keys.filter((k) => k !== key)
-                                        : attrs.expandOne
-                                          ? [key]
-                                          : [...keys, key]
-                                },
-                            },
-                            m(Icon, {name: 'chevron-right', size: 'sm'}),
-                        ),
+                        !openable
+                            ? null
+                            : m(
+                                  'button.m-button.m-data-grid-toggle',
+                                  {
+                                      'aria-controls': open ? detailId : undefined,
+                                      'aria-expanded': open ? 'true' : 'false',
+                                      'aria-label': open
+                                          ? (labels.collapse?.(name(row, index)) ?? `Hide details of ${name(row, index)}`)
+                                          : (labels.expand?.(name(row, index)) ?? `Show details of ${name(row, index)}`),
+                                      'data-icon-only': '',
+                                      'data-size': 'sm',
+                                      'data-tone': 'neutral',
+                                      'data-variant': 'ghost',
+                                      type: 'button',
+                                      onclick: () => {
+                                          const keys = expanded.value
+                                          expanded.value = open
+                                              ? keys.filter((k) => k !== key)
+                                              : attrs.expandOne
+                                                ? [key]
+                                                : [...keys, key]
+                                      },
+                                  },
+                                  m(Icon, {name: 'chevron-right', size: 'sm'}),
+                              ),
                     ),
                 )
             }

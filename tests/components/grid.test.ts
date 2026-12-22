@@ -108,6 +108,24 @@ describe('DataGrid', () => {
         expect(findAll(root, byClass('m-data-grid-detail'))).toHaveLength(1)
     })
 
+    test('a row without a detail has no toggle and stays closed', async () => {
+        const expanded = signal<readonly (string | number)[]>([2])
+        m.mount(root, {
+            view: () =>
+                m(DataGrid<Row>, {
+                    columns,
+                    detail: (r) => `About ${r.name}`,
+                    expanded,
+                    rowExpandable: (r) => r.id !== 2,
+                    rowKey: (r) => r.id,
+                    rows,
+                }),
+        })
+        await settle()
+        expect(findAll(root, byClass('m-data-grid-toggle'))).toHaveLength(rows.length - 1)
+        expect(findAll(root, byClass('m-data-grid-detail'))).toHaveLength(0)
+    })
+
     test('a virtual grid renders a window of the total, placeholders for rows not loaded, and asks for them', async () => {
         const ranges: [number, number][] = []
         const loaded = rows
