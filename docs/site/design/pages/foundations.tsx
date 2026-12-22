@@ -86,20 +86,16 @@ const TONES = ['brand', 'info', 'success', 'warning', 'danger', 'neutral'] as co
 
 /** [foreground, background, minimum] — the pairs the token system promises. */
 const PAIRS: Array<[string, string, number]> = [
-    ...(['sunken', 'page', 'card', 'raised', 'overlay'] as const).flatMap(
-        (s): Array<[string, string, number]> => [
-            ['--m-ink', `--m-surface-${s}`, 4.5],
-            ['--m-ink-muted', `--m-surface-${s}`, 4.5],
-            ['--m-border-strong', `--m-surface-${s}`, 3],
-        ],
-    ),
-    ...(['brand', 'info', 'success', 'warning', 'danger'] as const).flatMap(
-        (t): Array<[string, string, number]> => [
-            [`--m-${t}-ink`, '--m-surface-card', 4.5],
-            [`--m-${t}-ink`, `--m-${t}-soft`, 4.5],
-            [`--m-on-${t}`, `--m-${t}`, 4.5],
-        ],
-    ),
+    ...(['sunken', 'page', 'card', 'raised', 'overlay'] as const).flatMap((s): Array<[string, string, number]> => [
+        ['--m-ink', `--m-surface-${s}`, 4.5],
+        ['--m-ink-muted', `--m-surface-${s}`, 4.5],
+        ['--m-border-strong', `--m-surface-${s}`, 3],
+    ]),
+    ...(['brand', 'info', 'success', 'warning', 'danger'] as const).flatMap((t): Array<[string, string, number]> => [
+        [`--m-${t}-ink`, '--m-surface-card', 4.5],
+        [`--m-${t}-ink`, `--m-${t}-soft`, 4.5],
+        [`--m-on-${t}`, `--m-${t}`, 4.5],
+    ]),
 ]
 
 class ContrastTable extends MithrilComponent {
