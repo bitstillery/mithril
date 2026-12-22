@@ -3,6 +3,7 @@ import {describe, test, expect, beforeEach} from 'bun:test'
 import m, {signal, state} from '../../src/index'
 import {
     Badge,
+    Button,
     Collapse,
     FieldCheckbox,
     FieldNumber,
@@ -70,6 +71,21 @@ function text(node: any): string {
     if (node.nodeType === 3) return node.nodeValue
     return (node.childNodes ?? []).map(text).join('')
 }
+
+describe('Button state', () => {
+    test('current marks a link to the page showing, expanded a trigger whose panel is open', () => {
+        m.render(root, [
+            m(Button, {href: '/here', current: true}, 'Here'),
+            m(Button, {href: '/there', current: false}, 'There'),
+            m(Button, {expanded: false}, 'More'),
+        ])
+
+        const [here, there] = findAll(root, byTag('a'))
+        expect(here.getAttribute('aria-current')).toBe('page')
+        expect(there.getAttribute('aria-current')).toBeFalsy()
+        expect(find(root, byTag('button')).getAttribute('aria-expanded')).toBe('false')
+    })
+})
 
 describe('field model binding', () => {
     test('FieldText shows the model and writes input back to it', async () => {

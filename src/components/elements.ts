@@ -59,7 +59,9 @@ export class Button extends MithrilComponent<ButtonAttrs> {
         const icon = typeof attrs.icon === 'string' ? m(Icon, {name: attrs.icon}) : attrs.icon
         const props = {
             'aria-busy': busy ? 'true' : undefined,
+            'aria-current': attrs.href && attrs.current ? 'page' : undefined,
             'aria-disabled': attrs.href && attrs.disabled ? 'true' : undefined,
+            'aria-expanded': attrs.expanded == null ? undefined : attrs.expanded ? 'true' : 'false',
             'aria-label': attrs['aria-label'],
             'aria-pressed': attrs.pressed == null ? undefined : attrs.pressed ? 'true' : 'false',
             autofocus: attrs.autofocus,
