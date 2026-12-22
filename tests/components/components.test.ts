@@ -87,6 +87,18 @@ describe('field model binding', () => {
         expect(find(root, byTag('input')).value).toBe('Alan')
     })
 
+    test('a password field shows and hides what was typed', async () => {
+        const reveal = {hide: 'Hide password', show: 'Show password'}
+        m.mount(root, {view: () => m(FieldText, {model: signal('secret'), reveal, type: 'password'})})
+        expect(find(root, byTag('input')).getAttribute('type')).toBe('password')
+        expect(find(root, byTag('button')).getAttribute('aria-label')).toBe('Show password')
+
+        fire(find(root, byTag('button')), 'click')
+        await settle()
+        expect(find(root, byTag('input')).getAttribute('type')).toBe('text')
+        expect(find(root, byTag('button')).getAttribute('aria-label')).toBe('Hide password')
+    })
+
     test('a write through one field redraws another bound to the same signal', async () => {
         const name = signal('Ada')
         m.mount(root, {view: () => m('div', m(FieldText, {model: name}), m(Badge, name.value))})

@@ -1,5 +1,6 @@
-import m, {MithrilComponent} from '../index'
+import m, {MithrilComponent, signal} from '../index'
 import {FieldComponent, normalizeOptions} from './core'
+import {Button} from './elements'
 import {Icon} from './icon'
 import {formatNumber, numberSeparators, parseNumber} from './number'
 
@@ -19,6 +20,8 @@ export interface FieldTextAttrs extends FieldAttrs<string> {
     /** Write on `change` (blur or Enter) instead of on every keystroke. */
     lazy?: boolean | undefined
     placeholder?: string | undefined
+    /** On a `password`: a button that shows what was typed and hides it again, under these labels. */
+    reveal?: {hide: string; show: string} | undefined
     /** Rendered inside the box, before and after the input: an icon, a unit, a button. */
     prefix?: Children
     suffix?: Children
@@ -26,25 +29,42 @@ export interface FieldTextAttrs extends FieldAttrs<string> {
 }
 
 export class FieldText extends FieldComponent<string, FieldTextAttrs> {
+    private revealed = signal(false)
+
     view({attrs}: Vnode<FieldTextAttrs>): Children {
         const error = this.error(attrs)
         // Typing doesn't touch: the error waits for blur, unless `lazy` already did.
         const write = (event: Event) => this.commit(attrs, (event.currentTarget as HTMLInputElement).value, !!attrs.lazy)
+        const reveal = attrs.type === 'password' ? attrs.reveal : undefined
+        const revealed = reveal != null && this.revealed.value
         const input = m('input.m-input-native', {
             ...this.controlAttrs(attrs, error),
-            type: attrs.type ?? 'text',
+            type: revealed ? 'text' : (attrs.type ?? 'text'),
             value: attrs.model.value,
             placeholder: attrs.placeholder,
             autocomplete: attrs.autocomplete,
             [attrs.lazy ? 'onchange' : 'oninput']: write,
         })
         const control =
-            attrs.prefix == null && attrs.suffix == null
+            attrs.prefix == null && attrs.suffix == null && !reveal
                 ? m('div.m-input', input)
                 : m('div.m-input', [
                       attrs.prefix == null ? null : m('span.m-input-affix', attrs.prefix),
                       input,
                       attrs.suffix == null ? null : m('span.m-input-affix', attrs.suffix),
+                      reveal &&
+                          m(
+                              'span.m-input-affix',
+                              m(Button, {
+                                  'aria-label': revealed ? reveal.hide : reveal.show,
+                                  disabled: attrs.disabled,
+                                  icon: revealed ? 'eye-off' : 'eye',
+                                  iconOnly: true,
+                                  size: 'sm',
+                                  variant: 'ghost',
+                                  onclick: () => (this.revealed.value = !revealed),
+                              }),
+                          ),
                   ])
         return this.field(attrs, error, control)
     }

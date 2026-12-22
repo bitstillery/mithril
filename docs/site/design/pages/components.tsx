@@ -233,7 +233,13 @@ function forms(): Children {
                 <Grid gap={4} min='15rem'>
                     <FieldText autocomplete='name' label='Name' model={$s.$name} />
                     <FieldText label='Email' model={$s.$email} type='email' validation={$demo.fields.email} />
-                    <FieldText label='Password' model={$s.$password} type='password' help='At least 10 characters' />
+                    <FieldText
+                        label='Password'
+                        model={$s.$password}
+                        type='password'
+                        reveal={{hide: 'Hide password', show: 'Show password'}}
+                        help='At least 10 characters'
+                    />
                     <FieldText
                         label='Search'
                         model={$s.$search}
