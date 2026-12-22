@@ -209,6 +209,15 @@ describe('FieldDate', () => {
         expect(find(root, byClass('m-date'))).not.toBe(null)
     })
 
+    test('without a locale it follows the language of the page', () => {
+        ;(globalThis as any).document = {documentElement: {lang: 'en-GB'}}
+        try {
+            expect(mount('2024-03-05', {locale: undefined}).input().value).toBe('05/03/2024')
+        } finally {
+            delete (globalThis as any).document
+        }
+    })
+
     test('typing a date writes it as ISO and shows it formatted', async () => {
         const {model, changes, input} = mount(null)
         type(input(), '5-3-24')

@@ -1,7 +1,7 @@
 import m, {MithrilComponent, signal} from '../index'
 import {FieldMultiSelect} from './combobox'
 import {cx} from './core'
-import {FieldDate} from './date'
+import {FieldDate, pageLocale} from './date'
 import {Badge, Button} from './elements'
 import {FieldSegmented, FieldSelect, FieldText} from './fields'
 import {Icon} from './icon'
@@ -273,7 +273,9 @@ export class FilterBar extends MithrilComponent<FilterBarAttrs> {
             return typeof shown === 'string' ? shown : text(v)
         }
         const date = (iso: string) =>
-            new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`))
+            new Intl.DateTimeFormat(locale ?? pageLocale(), {dateStyle: 'medium', timeZone: 'UTC'}).format(
+                new Date(`${iso}T00:00:00Z`),
+            )
         const range = (r: Range<unknown>, show: (v: never) => string) => {
             const from = r.from == null ? null : show(r.from as never)
             const to = r.to == null ? null : show(r.to as never)

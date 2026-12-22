@@ -134,6 +134,16 @@ export function moveDate(
 
 type DatePart = 'day' | 'month' | 'year'
 
+/** The language the page declares on `<html lang>`, or none, which leaves the choice to the browser. */
+export function pageLocale(): string | undefined {
+    const lang = typeof document === 'undefined' ? '' : document.documentElement?.lang
+    try {
+        return lang ? Intl.getCanonicalLocales(lang)[0] : undefined
+    } catch {
+        return undefined
+    }
+}
+
 function numeric(locale: string | undefined): Intl.DateTimeFormat {
     // Latin digits, so what the box shows is what `parseDate` reads back.
     return new Intl.DateTimeFormat(locale, {
@@ -265,7 +275,7 @@ export interface FieldDateAttrs extends FieldAttrs<string | null> {
     /** Days it returns true for can't be typed or picked, as days outside `min` and `max` can't. */
     isDateDisabled?: ((iso: string) => boolean) | undefined
     labels?: FieldDateLabels | undefined
-    /** Defaults to the browser's. */
+    /** Defaults to the page's `lang`, else to the browser's. */
     locale?: string | undefined
     /** The last day that can be chosen, `YYYY-MM-DD`. */
     max?: string | undefined
@@ -321,7 +331,7 @@ export class FieldDate extends FieldComponent<string | null, FieldDateAttrs> {
 
     /** Reads what was typed: empty is `null`, a date that can be chosen is written, anything else is kept. */
     private accept(attrs: FieldDateAttrs, text: string): void {
-        const iso = text.trim() ? parseDate(text, attrs.locale) : null
+        const iso = text.trim() ? parseDate(text, attrs.locale ?? pageLocale()) : null
         this.invalid = text.trim() !== '' && (iso == null || !this.selectable(attrs, iso))
         this.draft = this.invalid ? text : null
         this.write(attrs, this.invalid ? null : iso)
@@ -372,7 +382,7 @@ export class FieldDate extends FieldComponent<string | null, FieldDateAttrs> {
         const labels = labelsWith(attrs.labels)
         const error = this.error(attrs) || (this.invalid ? labels.invalid : null)
         const value = attrs.model.value
-        const text = this.draft ?? (value == null ? '' : formatDate(value, attrs.locale))
+        const text = this.draft ?? (value == null ? '' : formatDate(value, attrs.locale ?? pageLocale()))
 
         const box = m(
             'div.m-input',
@@ -384,7 +394,7 @@ export class FieldDate extends FieldComponent<string | null, FieldDateAttrs> {
             m('input.m-input-native', {
                 ...this.controlAttrs(attrs, error),
                 autocomplete: 'off',
-                placeholder: attrs.placeholder ?? datePlaceholder(attrs.locale),
+                placeholder: attrs.placeholder ?? datePlaceholder(attrs.locale ?? pageLocale()),
                 type: 'text',
                 value: text,
                 onchange: (event: Event) => this.accept(attrs, (event.currentTarget as HTMLInputElement).value),
@@ -474,7 +484,7 @@ export class FieldDate extends FieldComponent<string | null, FieldDateAttrs> {
     }
 
     private calendar(attrs: FieldDateAttrs, labels: Labels): Children {
-        const locale = attrs.locale
+        const locale = attrs.locale ?? pageLocale()
         const firstDayOfWeek = attrs.firstDayOfWeek ?? weekStart(locale)
         const {year, month} = ymd(this.focused)
         const first = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-01`

@@ -1,5 +1,6 @@
 import m from '../index'
 import {FieldComponent, cx} from './core'
+import {pageLocale} from './date'
 import {Button} from './elements'
 import {Icon} from './icon'
 import {Floating} from './popover'
@@ -182,6 +183,7 @@ export interface PeriodLabels {
 
 export interface FieldPeriodAttrs extends FieldAttrs<string | null> {
     labels?: PeriodLabels | undefined
+    /** Defaults to the page's `lang`, else to the browser's. */
     locale?: string | undefined
     /** The last one that can be chosen, in the model's format. */
     max?: string | undefined
@@ -406,7 +408,7 @@ abstract class FieldPeriod<A extends FieldPeriodAttrs> extends FieldComponent<st
     }
 
     private picker(attrs: A, labels: Record<keyof PeriodLabels, string>): Children {
-        const cells = this.cells(this.year, attrs.locale)
+        const cells = this.cells(this.year, attrs.locale ?? pageLocale())
         const selected = attrs.model.value
         const current = this.today()
         const headingId = `${this.id}-heading`
@@ -417,7 +419,7 @@ abstract class FieldPeriod<A extends FieldPeriodAttrs> extends FieldComponent<st
         const atMax = attrs.max != null && cells.at(-1)!.value >= attrs.max
         const goYear = (years: number) => {
             this.year += years
-            const at = this.cells(this.year, attrs.locale)
+            const at = this.cells(this.year, attrs.locale ?? pageLocale())
             this.focused = at.find((cell) => cell.value.slice(5) === this.focused.slice(5))?.value ?? at.at(-1)!.value
         }
         const nav = (label: string, icon: string, years: number, disabled: boolean) =>
@@ -536,11 +538,11 @@ export class FieldMonth extends FieldPeriod<FieldMonthAttrs> {
     }
 
     protected format(value: string, attrs: FieldMonthAttrs): string {
-        return isMonth(value) ? formatMonth(value, attrs.locale) : value
+        return isMonth(value) ? formatMonth(value, attrs.locale ?? pageLocale()) : value
     }
 
     protected parse(text: string, attrs: FieldMonthAttrs): string | null {
-        return parseMonth(text, attrs.locale)
+        return parseMonth(text, attrs.locale ?? pageLocale())
     }
 
     protected today(): string {
