@@ -121,12 +121,7 @@ This would end up [throwing an error](keys.md#key-restrictions) because here's w
 ```javascript
 return [
     m('header', [m('h1', 'My beautiful web app'), m('nav')]),
-    m('.body', {pageTitle: 'Some Page', key: someKey}, [
-        m('h2', 'Some Page'),
-        [
-            /* ... */
-        ],
-    ]),
+    m('.body', {pageTitle: 'Some Page', key: someKey}, [m('h2', 'Some Page'), [/* ... */]]),
 ]
 ```
 

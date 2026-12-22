@@ -8,7 +8,8 @@ weigh changes against upstream compatibility or contribution.
   entry in `package.json` `exports`, never a deep path.
 - **Bun, not Node.** Develop, test and benchmark with Bun, and say "Bun" (or "server-side") in docs
   and comments where you'd otherwise write "Node.js".
-- **Nothing is done until it lints and type-checks:** `bun run lint` (oxfmt, oxlint, `tsc`).
+- **Nothing is done until it lints and type-checks:** `bun run lint` (`bun fmt`,
+  `bun lint`, `bun check`).
 - **Tests:** `bun test`.
 - **Performance changes need numbers:** `bun run bench <topic>` (hyperscript, render, signal, state,
   …) before and after; a stable ~10% shift is meaningful. `bun run bench:profile` writes a CPU

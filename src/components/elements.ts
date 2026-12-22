@@ -89,8 +89,8 @@ export class Button extends MithrilComponent<ButtonAttrs> {
 }
 
 /** Buttons side by side; `attached` joins them into one bar. */
-export class ButtonGroup extends MithrilComponent<{attached?: boolean; class?: string}> {
-    view({attrs, children}: Vnode<{attached?: boolean; class?: string}>): Children {
+export class ButtonGroup extends MithrilComponent<{attached?: boolean | undefined; class?: string | undefined}> {
+    view({attrs, children}: Vnode<{attached?: boolean | undefined; class?: string | undefined}>): Children {
         return m(
             'div',
             {class: cx('m-button-group', attrs.class), role: 'group', 'data-attached': attrs.attached ? '' : undefined},
@@ -350,6 +350,8 @@ export interface TabItem<K extends string> {
     /** The panel; leave every `content` out to render only the tab bar and draw the panel yourself. */
     content?: (() => Children) | undefined
     disabled?: boolean | undefined
+    /** A label ahead of this tab, for the group of tabs it starts; it can't be selected. */
+    heading?: Children
     key: K
     label: Children
 }
@@ -382,7 +384,11 @@ export class Tabs<K extends string> extends MithrilComponent<TabsAttrs<K>> {
             m(
                 'div.m-tabs-list',
                 {role: 'tablist'},
-                attrs.tabs.map((tab) =>
+                attrs.tabs.flatMap((tab) => [
+                    // Presentational: a tablist holds only tabs, so a reader hears the group from the tab's own name.
+                    ...(tab.heading == null
+                        ? []
+                        : [m('span.m-tabs-heading', {key: `heading-${tab.key}`, role: 'presentation'}, tab.heading)]),
                     m(
                         'button.m-tabs-tab',
                         {
@@ -419,7 +425,7 @@ export class Tabs<K extends string> extends MithrilComponent<TabsAttrs<K>> {
                         tab.label,
                         tab.badge == null ? null : m('span.m-tabs-badge', tab.badge),
                     ),
-                ),
+                ]),
             ),
             current?.content
                 ? m(

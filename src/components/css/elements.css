@@ -704,6 +704,16 @@
         }
     }
 
+    .m-tabs-heading {
+        flex: none;
+        align-self: center;
+        padding: var(--m-space-3) var(--m-space-3) var(--m-space-1);
+        color: var(--m-ink-muted);
+        font-size: var(--m-font-size-xs);
+        font-weight: var(--m-font-weight-semibold);
+        white-space: nowrap;
+    }
+
     .m-tabs-badge {
         min-width: 20px;
         padding: 1px 6px;

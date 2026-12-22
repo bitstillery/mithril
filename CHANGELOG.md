@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [3.16.1](https://github.com/bitstillery/mithril/compare/v3.16.0...v3.16.1) (2026-12-17)
+
+## [3.16.0](https://github.com/bitstillery/mithril/compare/v3.15.0...v3.16.0) (2026-12-17)
+
+### Features
+
+- **charts:** tell the page which category is read out ([bc076e2](https://github.com/bitstillery/mithril/commit/bc076e219d32a94026842107e8f3511c06dc9404))
+
+### Bug Fixes
+
+- **charts:** keep a category name on one line ([595a009](https://github.com/bitstillery/mithril/commit/595a00970159b4d88365a5b59cf610a4fc60b596))
+
+## [3.15.0](https://github.com/bitstillery/mithril/compare/v3.14.0...v3.15.0) (2026-12-14)
+
+### Features
+
+- **charts:** let a line chart start its scale at zero ([fec9a0b](https://github.com/bitstillery/mithril/commit/fec9a0bb667586770d9cba92b0a1a58e65b8368e))
+
+## [3.14.0](https://github.com/bitstillery/mithril/compare/v3.13.0...v3.14.0) (2026-12-07)
+
+### Features
+
+- **charts:** add a sparkline ([04e67d8](https://github.com/bitstillery/mithril/commit/04e67d8d5c76fe58c79214ee82fc517e22622137))
+
+## [3.13.0](https://github.com/bitstillery/mithril/compare/v3.12.3...v3.13.0) (2026-12-02)
+
+### Features
+
+- **charts:** add bar charts, line charts and a stat tile ([756bbee](https://github.com/bitstillery/mithril/commit/756bbee21c8f906cd6dcdd1368b7f55859298edb))
+
 ### [3.12.3](https://github.com/bitstillery/mithril/compare/v3.12.2...v3.12.3) (2026-10-08)
 
 ### Bug Fixes
