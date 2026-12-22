@@ -26,7 +26,7 @@ export interface GridColumn<R> extends Column<R> {
     sortFirst?: TableSort['dir'] | undefined
     /** One line, cut with an ellipsis, rather than wrapping. */
     truncate?: boolean | undefined
-    /** A CSS width for the column, e.g. `8rem` or `20%`; the rest share what is left. */
+    /** A CSS width for the column, e.g. `8rem` or `20%`; the rest share what is left. A length is its least width too. */
     width?: string | undefined
 }
 
@@ -431,6 +431,8 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                 'aria-sort': active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined,
                 'data-align': column.align,
                 scope: 'col',
+                // Without it a column shrinks to its longest word in a table wider than its box.
+                style: column.width && !column.width.endsWith('%') ? `min-inline-size: ${column.width}` : undefined,
             },
             label,
         )

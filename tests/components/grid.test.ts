@@ -130,6 +130,17 @@ describe('DataGrid', () => {
         expect(ranges[0]?.[0]).toBe(0)
     })
 
+    test('a column keeps a length as its least width, and shares out a percentage', () => {
+        const sized = [
+            {key: 'name', label: 'Name', width: '14rem'},
+            {key: 'stock', label: 'Stock', width: '20%'},
+        ]
+        m.render(root, m(DataGrid<Row>, {columns: sized, rowKey: (row: Row) => row.id, rows}))
+        const [name, stock] = findAll(root, (el) => el.nodeName === 'TH')
+        expect(name.getAttribute('style')).toContain('min-inline-size: 14rem')
+        expect(stock.getAttribute('style')).toBeNull()
+    })
+
     test('no rows shows the empty text', () => {
         m.mount(root, {view: () => m(DataGrid<Row>, {columns, labels: {empty: 'None'}, rowKey: (r) => r.id, rows: []})})
         expect(findAll(root, byClass('m-data-grid-state'))).toHaveLength(1)
