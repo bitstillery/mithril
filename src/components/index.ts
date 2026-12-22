@@ -60,6 +60,7 @@ export type {
     AlertAttrs,
     BadgeAttrs,
     ButtonAttrs,
+    ButtonGroupAttrs,
     CardAttrs,
     CollapseAttrs,
     Column,
@@ -109,7 +110,7 @@ export {Floating, Menu, Popover, Tooltip, place} from './popover'
 export type {FloatingOptions, MenuAction, MenuAttrs, MenuItem, Placement, PopoverAttrs, Side, TooltipAttrs} from './popover'
 
 export {NavGroup, NavItem, Shell, ShellCollapseButton, ShellMenuButton} from './shell'
-export type {NavGroupAttrs, NavItemAttrs, ShellAttrs, ShellCollapseButtonAttrs} from './shell'
+export type {NavGroupAttrs, NavItemAttrs, ShellAttrs, ShellCollapseButtonAttrs, ShellMenuButtonAttrs} from './shell'
 
 export {Link, isCurrent, isExternal} from './link'
 export type {LinkAttrs} from './link'

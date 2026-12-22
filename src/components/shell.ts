@@ -233,9 +233,14 @@ class ResizeHandle extends MithrilComponent<ResizeAttrs> {
     }
 }
 
+export interface ShellMenuButtonAttrs {
+    label?: string | undefined
+    model: Model<boolean>
+}
+
 /** Opens the nav drawer; shown only where the nav is one. Put it first in the shell's `header`. */
-export class ShellMenuButton extends MithrilComponent<{label?: string | undefined; model: Model<boolean>}> {
-    view({attrs}: Vnode<{label?: string | undefined; model: Model<boolean>}>): Children {
+export class ShellMenuButton extends MithrilComponent<ShellMenuButtonAttrs> {
+    view({attrs}: Vnode<ShellMenuButtonAttrs>): Children {
         return m(
             'button.m-shell-menu',
             {

@@ -88,9 +88,14 @@ export class Button extends MithrilComponent<ButtonAttrs> {
     }
 }
 
+export interface ButtonGroupAttrs {
+    attached?: boolean | undefined
+    class?: string | undefined
+}
+
 /** Buttons side by side; `attached` joins them into one bar. */
-export class ButtonGroup extends MithrilComponent<{attached?: boolean | undefined; class?: string | undefined}> {
-    view({attrs, children}: Vnode<{attached?: boolean | undefined; class?: string | undefined}>): Children {
+export class ButtonGroup extends MithrilComponent<ButtonGroupAttrs> {
+    view({attrs, children}: Vnode<ButtonGroupAttrs>): Children {
         return m(
             'div',
             {class: cx('m-button-group', attrs.class), role: 'group', 'data-attached': attrs.attached ? '' : undefined},
