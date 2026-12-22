@@ -25,9 +25,7 @@ Documentation on the special "key" attribute in Mithril.js, which tracks vnodes'
 Keys represent tracked identities. You can add them to [element, component, and fragment vnodes](vnodes.md) via the magic `key` attribute, and they look something like this when used:
 
 ```javascript
-m('.user', {key: user.id}, [
-    /* ... */
-])
+m('.user', {key: user.id}, [/* ... */])
 ```
 
 They are useful in a few scenarios:

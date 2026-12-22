@@ -1,6 +1,6 @@
 {
     "scripts": {
-        "postchangelog": "oxfmt CHANGELOG.md package.json"
+        "postchangelog": "bun fmt CHANGELOG.md package.json"
     },
     "types": [
         {"type": "feat", "section": "Features"},

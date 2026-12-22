@@ -14,8 +14,9 @@
             },
             "formatter": [
                 {
-                    "language_server": {
-                        "name": "oxfmt"
+                    "external": {
+                        "command": "bun",
+                        "arguments": ["fmt", "--stdin-filepath", "{buffer_path}"]
                     }
                 }
             ]
@@ -27,12 +28,10 @@
             },
             "formatter": [
                 {
-                    "language_server": {
-                        "name": "oxfmt"
+                    "external": {
+                        "command": "bun",
+                        "arguments": ["fmt", "--stdin-filepath", "{buffer_path}"]
                     }
-                },
-                {
-                    "code_action": "source.fixAll.oxc"
                 }
             ]
         },
@@ -43,8 +42,9 @@
             },
             "formatter": [
                 {
-                    "language_server": {
-                        "name": "oxfmt"
+                    "external": {
+                        "command": "bun",
+                        "arguments": ["fmt", "--stdin-filepath", "{buffer_path}"]
                     }
                 }
             ]
@@ -56,15 +56,13 @@
             },
             "formatter": [
                 {
-                    "language_server": {
-                        "name": "oxfmt"
+                    "external": {
+                        "command": "bun",
+                        "arguments": ["fmt", "--stdin-filepath", "{buffer_path}"]
                     }
-                },
-                {
-                    "code_action": "source.fixAll.oxc"
                 }
             ],
-            "language_servers": ["tsgo", "vtsls", "oxfmt", "oxlint"]
+            "language_servers": ["tsgo", "vtsls"]
         },
         "TSX": {
             "format_on_save": "on",
@@ -73,35 +71,12 @@
             },
             "formatter": [
                 {
-                    "language_server": {
-                        "name": "oxfmt"
+                    "external": {
+                        "command": "bun",
+                        "arguments": ["fmt", "--stdin-filepath", "{buffer_path}"]
                     }
-                },
-                {
-                    "code_action": "source.fixAll.oxc"
                 }
             ]
-        }
-    },
-    "lsp": {
-        "oxfmt": {
-            "initialization_options": {
-                "settings": {
-                    "fmt.configPath": null,
-                    "run": "onSave"
-                }
-            }
-        },
-        "oxlint": {
-            "initialization_options": {
-                "settings": {
-                    "configPath": null,
-                    "disableNestedConfig": false,
-                    "fixKind": "safe_fix",
-                    "run": "onType",
-                    "unusedDisableDirectives": "deny"
-                }
-            }
         }
     }
 }

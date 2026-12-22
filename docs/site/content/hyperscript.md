@@ -77,9 +77,7 @@ The `m()` function does not actually return a DOM element. Instead it returns a 
 var vnode = {
     tag: 'div',
     attrs: {id: 'box'},
-    children: [
-        /*...*/
-    ],
+    children: [/*...*/],
 }
 ```
 

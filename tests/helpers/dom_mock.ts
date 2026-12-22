@@ -365,7 +365,7 @@ export default function domMock(domMockOptions?: DomMockOptions): MockWindow {
         while ((match = declListTokenizer.exec(declList)) !== null) {
             if (match[0] === ';') indices.push(match.index)
         }
-        for (let i = indices.length; i--; ) {
+        for (let i = indices.length; i--;) {
             res.unshift(declList.slice(indices[i]! + 1))
             declList = declList.slice(0, indices[i])
         }

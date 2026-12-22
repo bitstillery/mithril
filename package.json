@@ -49,10 +49,10 @@
     "scripts": {
         "lint": "bun run lint:ts",
         "lint:ts": "bun run lint:ts-format && bun run lint:ts-syntax && bun run lint:ts-types && bun run lint:examples",
-        "lint:ts-format": "oxfmt",
-        "lint:ts-syntax": "oxlint -c .oxlintrc.json",
-        "lint:ts-types": "tsc --noEmit",
-        "lint:examples": "tsc --noEmit -p examples/ssr && tsc --noEmit -p examples/state",
+        "lint:ts-format": "bun fmt",
+        "lint:ts-syntax": "bun lint --no-script -c .oxlintrc.json",
+        "lint:ts-types": "bun check",
+        "lint:examples": "bun check -p examples/ssr && bun check -p examples/state",
         "test": "bun test",
         "bench": "NODE_ENV=production bun run bench/index.ts",
         "bench:hyperscript": "NODE_ENV=production bun run bench/index.ts hyperscript",
@@ -60,7 +60,7 @@
         "bench:signal": "NODE_ENV=production bun run bench/index.ts signal",
         "bench:state": "NODE_ENV=production bun run bench/index.ts state",
         "bench:profile": "bun --cpu-prof-md run bench/index.ts",
-        "prepublishOnly": "oxfmt --check && bun run lint:ts-syntax && bun run lint:ts-types",
+        "prepublishOnly": "bun fmt --check && bun run lint:ts-syntax && bun run lint:ts-types",
         "pack:dry-run": "npm pack --dry-run",
         "release": "./scripts/release.sh",
         "release:patch": "./scripts/release.sh --release-as patch",
@@ -82,11 +82,7 @@
         "marked": "^15.0.4",
         "marked-gfm-heading-id": "^4.0.0",
         "mitata": "^1.0.34",
-        "oxfmt": "^0.32.0",
-        "oxlint": "^1.74.0",
-        "oxlint-tsgolint": "^7.0.2003",
         "standard-version": "^9.5.0",
-        "tippy.js": "^6.3.7",
-        "typescript": "^7.0.2"
+        "tippy.js": "^6.3.7"
     }
 }
