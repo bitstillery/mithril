@@ -333,8 +333,9 @@
             border-color: var(--m-brand);
         }
 
+        /* A radio is indeterminate too, as long as nothing in its group is picked. */
         &:checked,
-        &:indeterminate {
+        &:indeterminate:not(.m-radio) {
             background: var(--m-brand);
             border-color: var(--m-brand);
 
