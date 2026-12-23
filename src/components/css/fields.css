@@ -275,17 +275,14 @@
         padding: 0 40px 0 var(--m-space-3);
         background: var(--m-surface-control);
         color: var(--m-ink);
-        border: 1px solid var(--m-border);
+        border: var(--m-border-width) solid var(--m-border-strong);
         border-radius: var(--m-radius-md);
-        box-shadow: var(--m-shadow-1);
         font: inherit;
         cursor: pointer;
-        transition:
-            border-color var(--m-duration) var(--m-ease),
-            box-shadow var(--m-duration) var(--m-ease);
+        transition: border-color var(--m-duration) var(--m-ease);
 
         &:hover {
-            border-color: var(--m-border-strong);
+            border-color: var(--m-ink-muted);
         }
 
         &:focus-visible {
