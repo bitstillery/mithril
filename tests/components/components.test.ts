@@ -10,6 +10,7 @@ import {
     FieldMultiSelect,
     FieldNumber,
     FieldRadio,
+    FieldSegmented,
     FieldSelect,
     FieldTags,
     FieldText,
@@ -425,5 +426,18 @@ describe('ContextMenu', () => {
         expect(point.value as unknown).toBe(null)
         expect(find(root, byClass('m-menu-item'))).toBe(null)
         m.mount(root, null)
+    })
+})
+
+describe('FieldSegmented', () => {
+    test('fills the width on request, and is described by its help', () => {
+        const model = signal('a')
+        m.mount(root, {
+            view: () => m(FieldSegmented<string>, {block: true, help: 'Pick one', label: 'Size', model, options: ['a', 'b']}),
+        })
+        const group = find(root, byClass('m-segmented'))
+        expect(group.getAttribute('data-block')).toBe('')
+        const note = find(root, saying)
+        expect(group.getAttribute('aria-describedby')).toBe(note.getAttribute('id'))
     })
 })

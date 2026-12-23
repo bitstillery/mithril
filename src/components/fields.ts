@@ -435,16 +435,22 @@ export class FieldRadioCards<T> extends FieldComponent<T, FieldRadioCardsAttrs<T
     }
 }
 
+export interface FieldSegmentedAttrs<T> extends FieldChoiceAttrs<T> {
+    /** Fill the width, with options of equal size, as the inputs of a form do. */
+    block?: boolean | undefined
+    size?: 'sm' | 'md' | undefined
+}
+
 /** A row of buttons of which one is pressed: a radio group drawn as a single control. */
-export class FieldSegmented<T> extends FieldComponent<T, FieldChoiceAttrs<T> & {size?: 'sm' | 'md' | undefined}> {
-    view({attrs}: Vnode<FieldChoiceAttrs<T> & {size?: 'sm' | 'md' | undefined}>): Children {
+export class FieldSegmented<T> extends FieldComponent<T, FieldSegmentedAttrs<T>> {
+    view({attrs}: Vnode<FieldSegmentedAttrs<T>>): Children {
         const error = this.error(attrs)
         const options = normalizeOptions(attrs.options)
         const control = m(
             'div.m-segmented',
             {
-                role: 'radiogroup',
-                'aria-labelledby': attrs.label == null ? undefined : `${this.id}-label`,
+                ...radioGroupAttrs(this.id, attrs, error, this.required(attrs)),
+                'data-block': attrs.block ? '' : undefined,
                 'data-size': attrs.size,
             },
             options.map((option, i) =>

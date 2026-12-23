@@ -28,6 +28,7 @@ export type {
     FieldNumberLabels,
     FieldRadioAttrs,
     FieldRadioCardsAttrs,
+    FieldSegmentedAttrs,
     FieldSelectAttrs,
     RadioCardOption,
     FieldSliderAttrs,

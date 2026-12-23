@@ -567,6 +567,21 @@
         max-width: 100%;
         overflow-x: auto;
 
+        &[data-block] {
+            align-self: stretch;
+            display: grid;
+            grid-auto-columns: minmax(0, 1fr);
+            grid-auto-flow: column;
+
+            & .m-segmented-label {
+                width: 100%;
+                min-width: 0;
+                padding-block: var(--m-space-1);
+                text-align: center;
+                white-space: normal;
+            }
+        }
+
         &[data-size='sm'] .m-segmented-label {
             min-height: calc(var(--m-control-height-sm) - 8px);
             padding-inline: var(--m-space-2);
@@ -607,9 +622,12 @@
         }
 
         :checked + & {
-            background: var(--m-surface-card);
-            color: var(--m-ink-strong);
-            box-shadow: var(--m-shadow-2);
+            /* Raised in both schemes: at night a control's own ground is darker than the well. */
+            background: light-dark(var(--m-surface-control), color-mix(in oklch, var(--m-brand) 30%, var(--m-surface-card)));
+            color: var(--m-brand-ink);
+            box-shadow:
+                0 0 0 1px var(--m-brand-border),
+                var(--m-shadow-1);
         }
 
         :focus-visible + & {
