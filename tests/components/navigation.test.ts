@@ -75,6 +75,13 @@ describe('Stepper', () => {
         expect(find(root, byTag('button'))).toBe(null)
     })
 
+    test('an icon takes the place of the number and stays on a completed step', () => {
+        const drawn = [{key: 'cart', label: 'Cart', icon: 'edit'}, {key: 'address', label: 'Address', icon: 'copy'}] as const
+        m.mount(root, {view: () => m(Stepper<'cart' | 'address'>, {model: signal<'cart' | 'address'>('address'), steps: drawn})})
+        const icons = findAll(root, (el) => el.nodeName.toLowerCase() === 'svg')
+        expect(icons.map((icon) => icon.getAttribute('data-icon'))).toEqual(['edit', 'copy'])
+    })
+
     test('clickable makes completed steps buttons that write the model', () => {
         const model = signal<Key>('payment')
         m.mount(root, {

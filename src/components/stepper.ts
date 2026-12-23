@@ -8,6 +8,8 @@ import type {Model} from './core'
 export interface StepperStep<K extends string> {
     description?: Children
     disabled?: boolean | undefined
+    /** Drawn in the marker instead of the step's number, and kept once the step is done. */
+    icon?: string | undefined
     key: K
     label: Children
 }
@@ -54,7 +56,11 @@ export class Stepper<K extends string> extends MithrilComponent<StepperAttrs<K>>
                 const state = states[i]!
                 const done = state === 'complete'
                 const body = [
-                    m('span.m-stepper-marker', {'aria-hidden': 'true'}, done ? m(Icon, {name: 'check'}) : String(i + 1)),
+                    m(
+                        'span.m-stepper-marker',
+                        {'aria-hidden': 'true'},
+                        step.icon || done ? m(Icon, {name: step.icon ?? 'check'}) : String(i + 1),
+                    ),
                     m('span.m-stepper-text', [
                         m('span.m-stepper-label', [
                             step.label,
