@@ -5,6 +5,7 @@ import {
     Badge,
     Button,
     Collapse,
+    ContextMenu,
     FieldCheckbox,
     FieldMultiSelect,
     FieldNumber,
@@ -391,4 +392,26 @@ describe('a field whose model holds null', () => {
             expect(find(root, byClass('m-field'))).not.toBeNull()
         })
     }
+})
+
+describe('ContextMenu', () => {
+    test('shows its items while the model holds a point, and a choice empties it', () => {
+        const point = signal<{x: number; y: number} | null>(null)
+        let chosen = 0
+        ;(globalThis as any).document = $window.document
+        $window.document.addEventListener ??= () => {}
+        $window.document.removeEventListener ??= () => {}
+        m.mount(root, {
+            view: () => m(ContextMenu, {items: [{label: 'Rename', onselect: () => chosen++}], model: point}),
+        })
+        expect(find(root, byClass('m-menu-item'))).toBe(null)
+        point.value = {x: 10, y: 20}
+        m.redraw.sync()
+        fire(find(root, byClass('m-menu-item')), 'click')
+        m.redraw.sync()
+        expect(chosen).toBe(1)
+        expect(point.value as unknown).toBe(null)
+        expect(find(root, byClass('m-menu-item'))).toBe(null)
+        m.mount(root, null)
+    })
 })

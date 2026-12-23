@@ -76,7 +76,10 @@ describe('Stepper', () => {
     })
 
     test('an icon takes the place of the number and stays on a completed step', () => {
-        const drawn = [{key: 'cart', label: 'Cart', icon: 'edit'}, {key: 'address', label: 'Address', icon: 'copy'}] as const
+        const drawn = [
+            {key: 'cart', label: 'Cart', icon: 'edit'},
+            {key: 'address', label: 'Address', icon: 'copy'},
+        ] as const
         m.mount(root, {view: () => m(Stepper<'cart' | 'address'>, {model: signal<'cart' | 'address'>('address'), steps: drawn})})
         const icons = findAll(root, (el) => el.nodeName.toLowerCase() === 'svg')
         expect(icons.map((icon) => icon.getAttribute('data-icon'))).toEqual(['edit', 'copy'])
@@ -182,6 +185,19 @@ describe('Breadcrumbs', () => {
         const separators = findAll(root, byClass('m-breadcrumbs-separator'))
         expect(separators.length).toBe(4)
         expect(find(separators[0], (el) => el.getAttribute?.('aria-hidden') === 'true')).not.toBe(null)
+    })
+
+    test('an item with a press and no href is a button', () => {
+        let pressed = 0
+        const path = [
+            {label: 'Root', onclick: () => pressed++},
+            {label: 'Folder', onclick: () => pressed++},
+        ]
+        m.mount(root, {view: () => m(Breadcrumbs, {items: path})})
+        const buttons = findAll(root, byTag('button'))
+        expect(buttons.map(text)).toEqual(['Root'])
+        fire(buttons[0], 'click')
+        expect(pressed).toBe(1)
     })
 
     test('the "…" button expands the collapsed items', () => {

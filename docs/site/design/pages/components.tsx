@@ -7,6 +7,7 @@ import {
     ButtonGroup,
     Card,
     Collapse,
+    ContextMenu,
     Dialog,
     FieldCheckbox,
     FieldNumber,
@@ -37,7 +38,7 @@ import {
 
 import {Rules, Specimen} from '../frame'
 import {ShellDemo, shell} from '../shell_demo'
-import {$demo, $s, $signup, $v, accounts, cases, interests, sort, tags, toasts} from '../state'
+import {$demo, $s, $signup, $v, accounts, cases, interests, menuPoint, sort, tags, toasts} from '../state'
 
 import type {Column} from '../../../../src/components'
 import type {Children} from '../../../../src/render/vnode'
@@ -398,6 +399,34 @@ function navigation(): Children {
                         trigger={<Button aria-label='Account' icon='user' iconOnly variant='ghost' />}
                     />
                 </Inline>
+            </Specimen>
+            <Specimen
+                code={`<div oncontextmenu={(event) => { event.preventDefault(); point.value = {x: event.clientX, y: event.clientY} }} />
+<ContextMenu items={[…]} model={point} />`}
+                models={{menuPoint: () => menuPoint.value}}
+                subtitle='The same menu at the pointer, for a right-click. Offer its actions elsewhere too: touch has no right-click.'
+                title='Context menu'
+            >
+                <Card>
+                    <div
+                        oncontextmenu={(event: MouseEvent) => {
+                            event.preventDefault()
+                            menuPoint.value = {x: event.clientX, y: event.clientY}
+                        }}
+                    >
+                        Right-click here
+                    </div>
+                </Card>
+                <ContextMenu
+                    items={[
+                        {icon: 'edit', label: 'Rename'},
+                        {icon: 'copy', label: 'Duplicate'},
+                        'separator',
+                        {icon: 'trash', label: 'Delete', tone: 'danger'},
+                    ]}
+                    label='Actions'
+                    model={menuPoint}
+                />
             </Specimen>
             <Specimen
                 code={`<Stepper clickable model={$s.$step} steps={[{key: 'account', label: 'Account'}, …]} />`}

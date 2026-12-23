@@ -423,6 +423,63 @@ export interface MenuAttrs {
     trigger: Children
 }
 
+/** The items of an open menu, moved through with the arrow keys; `close` runs after a choice and on Tab. */
+function menuList(items: readonly MenuItem[], close: () => void): Children {
+    const move = (event: KeyboardEvent) => {
+        const list = event.currentTarget as HTMLElement
+        const targets = [...list.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')]
+        const at = targets.indexOf(document.activeElement as HTMLElement)
+        const to =
+            event.key === 'ArrowDown'
+                ? targets[(at + 1) % targets.length]
+                : event.key === 'ArrowUp'
+                  ? targets[(at - 1 + targets.length) % targets.length]
+                  : event.key === 'Home'
+                    ? targets[0]
+                    : event.key === 'End'
+                      ? targets[targets.length - 1]
+                      : undefined
+        if (to) {
+            event.preventDefault()
+            to.focus()
+        } else if (event.key === 'Tab') close()
+    }
+    return m(
+        'div.m-menu',
+        {onkeydown: move},
+        items.map((item, i) => {
+            if (item === 'separator') return m('div.m-menu-separator', {key: `separator-${i}`, role: 'separator'})
+            const content = [
+                item.icon ? m(Icon, {name: item.icon, size: 'sm'}) : null,
+                m('span.m-menu-label', [
+                    item.label,
+                    item.description == null ? null : m('span.m-menu-description', item.description),
+                ]),
+            ]
+            const shared = {
+                'aria-current': item.current ? 'page' : undefined,
+                'aria-disabled': item.disabled ? 'true' : undefined,
+                class: 'm-menu-item',
+                'data-tone': item.tone,
+                key: i,
+                role: 'menuitem',
+                tabindex: -1,
+                onclick: (event: MouseEvent) => {
+                    if (item.disabled) {
+                        event.preventDefault()
+                        return
+                    }
+                    item.onselect?.()
+                    close()
+                },
+            }
+            if (!item.href) return m('button', {...shared, type: 'button'}, content)
+            if (isExternal(item.href)) return m('a', {...shared, href: item.disabled ? undefined : item.href}, content)
+            return m(m.route.Link, {...shared, disabled: item.disabled, href: item.href}, content)
+        }),
+    )
+}
+
 /**
  * A WAI-ARIA menu of actions under a trigger: arrow keys, Home and End move through the items, Enter
  * or a click runs one and closes the menu, Escape closes it and returns focus to the trigger.
@@ -434,25 +491,6 @@ export class Menu extends MithrilComponent<MenuAttrs> {
         const model = attrs.model ?? this.fallback
         const close = () => {
             model.value = false
-        }
-        const move = (event: KeyboardEvent) => {
-            const list = event.currentTarget as HTMLElement
-            const items = [...list.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')]
-            const at = items.indexOf(document.activeElement as HTMLElement)
-            const to =
-                event.key === 'ArrowDown'
-                    ? items[(at + 1) % items.length]
-                    : event.key === 'ArrowUp'
-                      ? items[(at - 1 + items.length) % items.length]
-                      : event.key === 'Home'
-                        ? items[0]
-                        : event.key === 'End'
-                          ? items[items.length - 1]
-                          : undefined
-            if (to) {
-                event.preventDefault()
-                to.focus()
-            } else if (event.key === 'Tab') close()
         }
         return m(Popover, {
             class: cx('m-menu-root', attrs.class),
@@ -472,40 +510,123 @@ export class Menu extends MithrilComponent<MenuAttrs> {
                 },
                 attrs.trigger,
             ),
-            children: m(
-                'div.m-menu',
-                {onkeydown: move},
-                attrs.items.map((item, i) => {
-                    if (item === 'separator') return m('div.m-menu-separator', {key: `separator-${i}`, role: 'separator'})
-                    const content = [
-                        item.icon ? m(Icon, {name: item.icon, size: 'sm'}) : null,
-                        m('span.m-menu-label', [
-                            item.label,
-                            item.description == null ? null : m('span.m-menu-description', item.description),
-                        ]),
-                    ]
-                    const shared = {
-                        'aria-current': item.current ? 'page' : undefined,
-                        'aria-disabled': item.disabled ? 'true' : undefined,
-                        class: 'm-menu-item',
-                        'data-tone': item.tone,
-                        key: i,
-                        role: 'menuitem',
-                        tabindex: -1,
-                        onclick: (event: MouseEvent) => {
-                            if (item.disabled) {
-                                event.preventDefault()
-                                return
-                            }
-                            item.onselect?.()
-                            close()
-                        },
-                    }
-                    if (!item.href) return m('button', {...shared, type: 'button'}, content)
-                    if (isExternal(item.href)) return m('a', {...shared, href: item.disabled ? undefined : item.href}, content)
-                    return m(m.route.Link, {...shared, disabled: item.disabled, href: item.href}, content)
-                }),
-            ),
+            children: menuList(attrs.items, close),
         })
+    }
+}
+
+export interface ContextMenuAttrs {
+    class?: string | undefined
+    items: readonly MenuItem[]
+    label?: string | undefined
+    /** Open at this point of the viewport, or closed at `null`: write a `contextmenu` event's `clientX`/`clientY`. */
+    model: Model<{x: number; y: number} | null>
+}
+
+/**
+ * The menu a right-click opens, at the pointer. Call `preventDefault()` on the `contextmenu` event and
+ * write its point to the model; the keys, Escape and closing on a choice are `Menu`'s. Everything in it
+ * must be reachable another way too: a touch screen has no right-click.
+ */
+export class ContextMenu extends MithrilComponent<ContextMenuAttrs> {
+    private attrs!: ContextMenuAttrs
+    private floating = new Floating()
+    private root: HTMLElement | null = null
+    /** What had focus before the menu took it, and gets it back. */
+    private previous: HTMLElement | null = null
+    private at: {x: number; y: number} | null = null
+
+    private readonly close = (): void => {
+        if (this.attrs.model.value == null) return
+        const panel = this.panel()
+        if (panel?.contains(document.activeElement)) this.previous?.focus()
+        this.attrs.model.value = null
+    }
+
+    private readonly pressed = (event: Event): void => {
+        if (this.attrs.model.value == null) return
+        if (event.target instanceof Node && this.panel()?.contains(event.target)) return
+        this.close()
+        m.redraw()
+    }
+
+    private panel(): HTMLElement | null {
+        return (this.root?.firstElementChild as HTMLElement | null | undefined) ?? null
+    }
+
+    override oncreate(vnode: Vnode<ContextMenuAttrs> & {dom?: Element}): void {
+        this.root = (vnode.dom as HTMLElement | undefined) ?? null
+        document.addEventListener('pointerdown', this.pressed, true)
+        this.sync(vnode.attrs)
+    }
+
+    override onupdate(vnode: Vnode<ContextMenuAttrs>): void {
+        this.sync(vnode.attrs)
+    }
+
+    override onremove(): void {
+        document.removeEventListener('pointerdown', this.pressed, true)
+        if (this.floating.open) this.floating.hide()
+    }
+
+    private sync(attrs: ContextMenuAttrs): void {
+        const at = attrs.model.value
+        const panel = this.panel()
+        if (!panel || !this.root) return
+        if (!at) {
+            this.at = null
+            if (this.floating.open) this.floating.hide()
+            return
+        }
+        if (this.floating.open && this.at?.x === at.x && this.at.y === at.y) return
+        this.at = {x: at.x, y: at.y}
+        if (!panel.contains(document.activeElement)) this.previous = document.activeElement as HTMLElement | null
+        this.floating.show(this.root, panel, {offset: 0, placement: 'bottom-start'})
+        // The menu itself, not its first item: nothing is chosen until an arrow key or the pointer does.
+        panel.focus()
+    }
+
+    view({attrs}: Vnode<ContextMenuAttrs>): Children {
+        this.attrs = attrs
+        const at = attrs.model.value
+        return m(
+            'span',
+            {
+                class: cx('m-context-menu', attrs.class),
+                style: at ? `left: ${at.x}px; top: ${at.y}px` : undefined,
+            },
+            m(
+                'div.m-popover',
+                {
+                    'aria-label': attrs.label,
+                    // Not `auto`: where the menu opens on the press, the release would light-dismiss it.
+                    popover: 'manual',
+                    role: 'menu',
+                    tabindex: -1,
+                    oncontextmenu: (event: MouseEvent) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    },
+                    onkeydown: (event: KeyboardEvent) => {
+                        if (event.key === 'Escape') {
+                            event.stopPropagation()
+                            this.close()
+                        } else if (event.target === event.currentTarget) this.enter(event)
+                    },
+                },
+                at ? menuList(attrs.items, this.close) : null,
+            ),
+        )
+    }
+
+    /** The first key after opening, while the menu itself has focus rather than an item. */
+    private enter(event: KeyboardEvent): void {
+        if (event.key === 'Tab') return this.close()
+        const targets = this.panel()?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
+        const down = event.key === 'ArrowDown' || event.key === 'Home'
+        const up = event.key === 'ArrowUp' || event.key === 'End'
+        if (!targets?.length || (!down && !up)) return
+        event.preventDefault()
+        targets[down ? 0 : targets.length - 1]!.focus()
     }
 }

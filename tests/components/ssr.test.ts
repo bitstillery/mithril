@@ -21,6 +21,7 @@ import {
     ButtonGroup,
     Card,
     Collapse,
+    ContextMenu,
     Dialog,
     Field,
     FieldCheckbox,
@@ -161,6 +162,7 @@ const SPECIMENS: Record<string, () => Vnode> = {
     Icon: () => m(Icon, {name: 'check'}),
     Inline: () => m(Inline, m('span', 'a')),
     Link: () => m(Link, {href: '/orders'}, 'Orders'),
+    ContextMenu: () => m(ContextMenu, {items: [{label: 'Edit'}], model: signal<{x: number; y: number} | null>(null)}),
     Menu: () =>
         m(Menu, {items: [{label: 'Edit'}, 'separator', {label: 'Delete', tone: 'danger'}], trigger: m(Button, 'Actions')}),
     NavGroup: () => m(NavGroup, {title: 'Group'}, m(NavItem, {active: true, href: '/'}, 'Home')),

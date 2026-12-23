@@ -528,7 +528,7 @@ export interface FieldMultiSelectAttrs<T> extends FieldAttrs<T[]>, ComboboxShare
 export class FieldMultiSelect<T> extends ComboboxBase<T, T[], FieldMultiSelectAttrs<T>> {
     /** A form filled from a server can hold null for a list that was never set. */
     private values(attrs: FieldMultiSelectAttrs<T>): T[] {
-        return (attrs.model.value as T[] | null | undefined) ?? []
+        return attrs.model.value ?? []
     }
 
     protected filter(): string {

@@ -133,6 +133,7 @@ export const $signup = state(
     'guide.signup',
 )
 export const interests = signal<string[]>([])
+export const menuPoint = signal<{x: number; y: number} | null>(null)
 
 export const $v = validations({
     age: validation($signup.$age).required().integer().min(16, 'You must be 16 or older').max(130),

@@ -9,7 +9,10 @@ export interface BreadcrumbItem {
     /** A route path routes inside the app; a URL with a scheme leaves it. */
     href?: string | undefined
     label: Children
-    /** Runs on a press, before any navigation: an app that resets state on going up uses it. */
+    /**
+     * Runs on a press, before any navigation: an app that resets state on going up uses it. Without an
+     * `href` the item is a button, for a path that isn't in the address bar.
+     */
     onclick?: ((event: MouseEvent) => void) | undefined
 }
 
@@ -87,13 +90,19 @@ export class Breadcrumbs extends MithrilComponent<BreadcrumbsAttrs> {
                             ? m('span.m-breadcrumbs-current', {'aria-current': 'page'}, item.label)
                             : last
                               ? link(item.href!, {'aria-current': 'page', class: 'm-breadcrumbs-link m-breadcrumbs-current'})
-                              : item.href == null
+                              : item.href == null && item.onclick
                                 ? m(
-                                      'span.m-breadcrumbs-text',
-                                      {tabindex: revealed ? -1 : undefined, oncreate: revealed ? takeFocus : undefined},
+                                      'button.m-breadcrumbs-link',
+                                      {type: 'button', onclick: item.onclick, oncreate: revealed ? takeFocus : undefined},
                                       item.label,
                                   )
-                                : link(item.href, {class: 'm-breadcrumbs-link', oncreate: revealed ? takeFocus : undefined})
+                                : item.href == null
+                                  ? m(
+                                        'span.m-breadcrumbs-text',
+                                        {tabindex: revealed ? -1 : undefined, oncreate: revealed ? takeFocus : undefined},
+                                        item.label,
+                                    )
+                                  : link(item.href, {class: 'm-breadcrumbs-link', oncreate: revealed ? takeFocus : undefined})
                     return m('li.m-breadcrumbs-item', {key: at}, [n === 0 ? null : separator(), content])
                 }),
             ),

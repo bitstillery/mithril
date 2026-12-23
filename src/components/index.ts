@@ -106,8 +106,18 @@ export type {Gap, GridAttrs, InlineAttrs, StackAttrs} from './layout'
 export {Icon, hasIcon, iconNames, registerIcons} from './icon'
 export type {IconAttrs, IconDefinition} from './icon'
 
-export {Floating, Menu, Popover, Tooltip, place} from './popover'
-export type {FloatingOptions, MenuAction, MenuAttrs, MenuItem, Placement, PopoverAttrs, Side, TooltipAttrs} from './popover'
+export {ContextMenu, Floating, Menu, Popover, Tooltip, place} from './popover'
+export type {
+    ContextMenuAttrs,
+    FloatingOptions,
+    MenuAction,
+    MenuAttrs,
+    MenuItem,
+    Placement,
+    PopoverAttrs,
+    Side,
+    TooltipAttrs,
+} from './popover'
 
 export {NavGroup, NavItem, Shell, ShellCollapseButton, ShellMenuButton} from './shell'
 export type {NavGroupAttrs, NavItemAttrs, ShellAttrs, ShellCollapseButtonAttrs, ShellMenuButtonAttrs} from './shell'

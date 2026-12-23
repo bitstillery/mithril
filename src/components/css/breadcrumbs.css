@@ -35,6 +35,14 @@
         }
     }
 
+    button.m-breadcrumbs-link {
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        cursor: pointer;
+    }
+
     .m-breadcrumbs-link {
         color: var(--m-ink-muted);
         text-decoration: none;

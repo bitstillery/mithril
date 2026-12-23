@@ -137,6 +137,8 @@ evergreen browser yet.
   above a dialog opened since.
 - **`hover` on a `Popover` is for mouse only**, with a short grace period to cross the gap to the
   panel; touch and keyboard keep toggling with the trigger, since hover doesn't exist for them.
+- **`ContextMenu` is `popover="manual"`** and closes itself on a press elsewhere: on Linux and macOS
+  `contextmenu` fires on the press, and light dismiss would close an `auto` panel at the release.
 - A `Menu` item with a route `href` routes; one with a scheme leaves the app.
 - The combobox's list is `popover="manual"`: it closes when the input loses focus, and mousedown on
   the list is cancelled so focus stays in the input.
