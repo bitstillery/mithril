@@ -5,6 +5,11 @@
         & .m-input {
             padding-inline-end: var(--m-space-1);
         }
+
+        /* The summary stands for a value, so it reads as one rather than as a hint. */
+        & .m-input-native[data-summary]::placeholder {
+            color: var(--m-ink);
+        }
     }
 
     .m-combobox-toggle {

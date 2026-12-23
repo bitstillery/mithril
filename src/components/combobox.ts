@@ -516,6 +516,8 @@ export interface FieldMultiSelectAttrs<T> extends FieldAttrs<T[]>, ComboboxShare
     max?: number | undefined
     /** The accessible name of a chip's remove button. */
     removeLabel?: ((label: string) => string) | undefined
+    /** What the closed field reads instead of chips, e.g. `3 selected`; keeps it one line high in a table. */
+    summary?: ((values: readonly T[]) => string) | undefined
 }
 
 /**
@@ -559,7 +561,7 @@ export class FieldMultiSelect<T> extends ComboboxBase<T, T[], FieldMultiSelectAt
         const values = this.values(attrs)
         const state = this.list(attrs)
         const removeLabel = attrs.removeLabel ?? ((label: string) => `Remove ${label}`)
-        const chips = values.map((value, i) => {
+        const chips = (attrs.summary ? [] : values).map((value, i) => {
             const label = this.labelOf(attrs, value)
             return m('span.m-tag', [
                 label,
@@ -583,7 +585,8 @@ export class FieldMultiSelect<T> extends ComboboxBase<T, T[], FieldMultiSelectAt
         })
         const input = m('input.m-input-native', {
             ...this.inputAttrs(attrs, error, state),
-            placeholder: values.length ? undefined : attrs.placeholder,
+            'data-summary': attrs.summary && values.length ? '' : undefined,
+            placeholder: values.length ? attrs.summary?.(values) : attrs.placeholder,
             type: 'text',
             value: this.query,
             oninput: (event: Event) => {
@@ -595,7 +598,7 @@ export class FieldMultiSelect<T> extends ComboboxBase<T, T[], FieldMultiSelectAt
             },
             onkeydown: (event: KeyboardEvent) => {
                 if (this.navigate(attrs, event)) return
-                if (event.key === 'Backspace' && this.query === '' && values.length) {
+                if (event.key === 'Backspace' && this.query === '' && chips.length) {
                     this.commit(attrs, values.slice(0, -1))
                 } else if (event.key === 'Escape' && (this.list(attrs).expanded || this.query)) {
                     if (this.list(attrs).expanded) this.close()

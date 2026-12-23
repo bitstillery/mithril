@@ -294,6 +294,19 @@ describe('FieldMultiSelect', () => {
         expect(model.value).toEqual([])
     })
 
+    test('a summary stands in for the chips, and Backspace leaves the choice it cannot show', async () => {
+        const model = signal(['Amsterdam', 'Zagreb'])
+        const summary = (values: readonly string[]) => `${values.length} selected`
+        m.mount(root, {view: () => m(FieldMultiSelect<string>, {model, options: CITIES, placeholder: 'Pick', summary})})
+        expect(find(root, byClass('m-tag'))).toBe(null)
+        expect(input().getAttribute('placeholder')).toBe('2 selected')
+        key(input(), 'Backspace')
+        expect(model.value).toEqual(['Amsterdam', 'Zagreb'])
+        model.value = []
+        await settle()
+        expect(input().getAttribute('placeholder')).toBe('Pick')
+    })
+
     test('Backspace in an empty input removes the last chip, and a chip button removes its own', async () => {
         const model = signal(['Amsterdam', 'Zürich', 'Zagreb'])
         m.mount(root, {view: () => m(FieldMultiSelect<string>, {model, options: CITIES})})
