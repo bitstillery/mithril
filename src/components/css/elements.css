@@ -247,7 +247,12 @@
             gap: 0;
             flex-wrap: nowrap;
 
-            & > .m-button {
+            /* A button with a tooltip is joined by the tooltip's wrapper, whose corners it takes over. */
+            & > .m-tooltip-root > .m-button {
+                border-radius: inherit;
+            }
+
+            & > :is(.m-button, .m-tooltip-root) {
                 border-radius: 0;
 
                 &:not(:first-child) {
@@ -266,6 +271,7 @@
 
                 &:hover,
                 &:focus-visible,
+                &:focus-within,
                 &[aria-pressed='true'] {
                     position: relative;
                 }
