@@ -79,10 +79,11 @@
             border-color: var(--m-ink-muted);
         }
 
+        /* The ring covers the border, so a focused field has one line around it. */
         &:focus-within {
-            border-color: var(--m-brand);
+            border-color: var(--m-focus-ring);
             outline: 2px solid var(--m-focus-ring);
-            outline-offset: 1px;
+            outline-offset: -1px;
         }
 
         [data-invalid] & {
@@ -287,8 +288,8 @@
 
         &:focus-visible {
             outline: 2px solid var(--m-focus-ring);
-            outline-offset: 1px;
-            border-color: var(--m-brand);
+            outline-offset: -1px;
+            border-color: var(--m-focus-ring);
         }
 
         &[aria-invalid='true'] {
