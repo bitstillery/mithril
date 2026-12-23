@@ -75,6 +75,40 @@ describe('DataGrid', () => {
         expect(selection.value).toEqual({all: false, keys: [2]})
     })
 
+    test('an app can take over select-all', async () => {
+        const selection = signal<GridSelection>(NO_SELECTION)
+        let toggled = 0
+        const selectAll = {checked: true, ontoggle: () => toggled++}
+        m.mount(root, {view: () => m(DataGrid<Row>, {columns, rowKey: (r) => r.id, rows, selectAll, selection})})
+        const [box] = findAll(root, byClass('m-checkbox'))
+        expect(box.checked).toBe(true)
+        fire(box, 'change')
+        expect(toggled).toBe(1)
+        expect(selection.value).toEqual(NO_SELECTION)
+    })
+
+    test('a cell keeps its component when a column before it goes', async () => {
+        const removed: number[] = []
+        const Cell = {onremove: ({attrs}: any) => removed.push(attrs.id), view: () => 'cell'}
+        const extra = {cell: () => 'extra', key: 'extra', label: 'Extra'}
+        const own = {cell: (row: Row) => m(Cell as any, {id: row.id}), key: 'own', label: 'Own'}
+        const shown = signal(true)
+        m.mount(root, {
+            view: () => m(DataGrid<Row>, {columns: shown.value ? [extra, own] : [own], rowKey: (r) => r.id, rows}),
+        })
+        shown.value = false
+        await settle()
+        expect(findAll(root, byClass('m-data-grid-row'))[0].childNodes).toHaveLength(1)
+        expect(removed).toEqual([])
+    })
+
+    test('a row takes a class', () => {
+        const rowClass = (row: Row) => (row.id === 2 ? 'archived' : undefined)
+        m.mount(root, {view: () => m(DataGrid<Row>, {columns, rowClass, rowKey: (r) => r.id, rows})})
+        const marked = findAll(root, byClass('m-data-grid-row')).filter(byClass('archived'))
+        expect(marked).toHaveLength(1)
+    })
+
     test('select-all selects every loaded row, and again clears them', async () => {
         const selection = signal<GridSelection>(NO_SELECTION)
         m.mount(root, {view: () => m(DataGrid<Row>, {columns, rowKey: (r) => r.id, rows, selection})})

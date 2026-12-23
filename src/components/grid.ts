@@ -111,7 +111,11 @@ export interface DataGridAttrs<R> {
     rowExpandable?: ((row: R) => boolean) | undefined
     /** Whether a row may be selected; a row that can't shows a disabled checkbox. */
     rowSelectable?: ((row: R) => boolean) | undefined
+    /** A class on a row, for a state the tones don't cover. */
+    rowClass?: ((row: R) => string | undefined) | undefined
     rowTone?: ((row: R) => Tone | undefined) | undefined
+    /** Replaces what the header's checkbox does, for an app that selects matching rows it hasn't loaded. */
+    selectAll?: SelectAll | undefined
     /** Selected rows, with a checkbox per row and a select-all in the header. */
     selection?: Model<GridSelection> | undefined
     /** Shown beside the selected count while rows are selected: the bulk actions. */
@@ -126,6 +130,11 @@ export interface DataGridAttrs<R> {
      * for the selection.
      */
     virtual?: GridWindow<R> | undefined
+}
+
+export interface SelectAll {
+    checked: boolean
+    ontoggle: () => void
 }
 
 /** A list of known length that the app loads as it scrolls into view; every row has one height. */
@@ -326,11 +335,22 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
 
         const head = m(
             'thead',
-            m('tr', [
-                selection ? m('th.m-data-grid-control', {scope: 'col'}, this.selectAll(attrs, labels)) : null,
-                expandable ? m('th.m-data-grid-control', {scope: 'col'}, m('span.m-sr-only', labels.details ?? 'Details')) : null,
-                ...columns.map((column) => this.header(attrs, column)),
-            ]),
+            m(
+                'tr',
+                [
+                    selection
+                        ? m('th.m-data-grid-control', {key: 'm:select', scope: 'col'}, this.selectAll(attrs, labels))
+                        : null,
+                    expandable
+                        ? m(
+                              'th.m-data-grid-control',
+                              {key: 'm:details', scope: 'col'},
+                              m('span.m-sr-only', labels.details ?? 'Details'),
+                          )
+                        : null,
+                    ...columns.map((column) => this.header(attrs, column)),
+                ].filter((cell) => cell !== null),
+            ),
         )
 
         const body = this.body(attrs, columns, span, name)
@@ -432,6 +452,7 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
             {
                 'aria-sort': active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined,
                 'data-align': column.align,
+                key: column.key,
                 scope: 'col',
                 // Without it a column shrinks to its longest word in a table wider than its box.
                 style: column.width && !column.width.endsWith('%') ? `min-inline-size: ${column.width}` : undefined,
@@ -445,7 +466,7 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
         const selection = model.value
         const keys = attrs.rows.filter((row) => attrs.rowSelectable?.(row) ?? true).map(attrs.rowKey)
         const on = keys.filter((key) => isSelected(selection, key)).length
-        const checked = keys.length > 0 && on === keys.length
+        const checked = attrs.selectAll?.checked ?? (keys.length > 0 && on === keys.length)
         return m('input.m-checkbox', {
             'aria-label': labels.selectAll ?? 'Select all rows',
             checked,
@@ -453,6 +474,10 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
             indeterminate: on > 0 && !checked,
             type: 'checkbox',
             onchange: () => {
+                if (attrs.selectAll) {
+                    attrs.selectAll.ontoggle()
+                    return
+                }
                 const rest = selection.keys.filter((key) => !keys.includes(key))
                 if (checked) model.value = selection.all ? NO_SELECTION : {all: false, keys: rest}
                 else model.value = selection.all ? {all: true, keys: rest} : {all: false, keys: [...rest, ...keys]}
@@ -556,6 +581,7 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                 cells.push(
                     m(
                         'td.m-data-grid-control',
+                        {key: 'm:select'},
                         m('input.m-checkbox', {
                             'aria-label': labels.selectRow?.(name(row, index)) ?? `Select ${name(row, index)}`,
                             checked,
@@ -576,6 +602,7 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                 cells.push(
                     m(
                         'td.m-data-grid-control',
+                        {key: 'm:details'},
                         !openable
                             ? null
                             : m(
@@ -609,7 +636,8 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                 cells.push(
                     m(
                         'td',
-                        {'data-align': column.align, 'data-truncate': column.truncate ? '' : undefined},
+                        // Keyed, so a cell keeps its component when a column before it comes or goes.
+                        {'data-align': column.align, 'data-truncate': column.truncate ? '' : undefined, key: column.key},
                         column.cell ? column.cell(row) : String((row as Record<string, unknown>)[column.key] ?? ''),
                     ),
                 )
@@ -619,6 +647,7 @@ export class DataGrid<R> extends MithrilComponent<DataGridAttrs<R>> {
                     'tr.m-data-grid-row',
                     {
                         'aria-current': active === key ? 'true' : undefined,
+                        class: attrs.rowClass?.(row),
                         'data-selected': selection && isSelected(selection.value, key) ? '' : undefined,
                         'data-tone': attrs.rowTone?.(row),
                         key,
