@@ -56,7 +56,8 @@ adapter, and `state.$key` replaced it library-wide).
   person's to say. A date range limits each calendar to the other end.
 - **A form is one column of `FormSection` cards, never cards side by side**: cards of unequal length leave holes,
   and the eye has to choose where to go on. The two columns are inside the section, where the fields line up;
-  they follow the section's own width, so the same form works on a page, in a dialog and in a side panel.
+  they follow the section's own width, so the same form works on a page, in a dialog and in a side panel. Where the form
+  has room for it, a section's title stands left of its fields, so a long form can be scanned by its titles.
 - **`confirm()` returns a promise and mounts its own `Dialog`**, so no app keeps a mount point for
   it. A `danger` question starts on Cancel, so a reflexive Enter doesn't do the destructive thing.
 - **`Link` marks `aria-current="page"`** on its route and the routes below it; an `active` attr

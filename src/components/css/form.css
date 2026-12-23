@@ -6,12 +6,18 @@
     .m-form {
         --m-form-width: 60rem;
 
+        container: m-form / inline-size;
         display: flex;
         flex-direction: column;
         gap: var(--m-space-4);
         width: 100%;
         max-width: var(--m-form-width);
         min-width: 0;
+    }
+
+    /* Wide enough for the titles to stand beside their fields. */
+    .m-form:has(> .m-form-section > .m-card-head) {
+        --m-form-width: 74rem;
     }
 
     .m-form-section {
@@ -56,6 +62,24 @@
         box-shadow: var(--m-shadow-2);
     }
 
+    /* With room to spare the titles form a column of their own, which makes a long form easy to scan. */
+    @container m-form (width >= 56rem) {
+        .m-form-section:has(> .m-card-head) {
+            display: grid;
+            grid-template-columns: 15rem minmax(0, 1fr);
+
+            & > .m-card-head {
+                flex-direction: column;
+                justify-content: flex-start;
+                padding-block-start: var(--m-space-5);
+            }
+
+            & > .m-card-body {
+                padding-block-start: var(--m-space-5);
+            }
+        }
+    }
+
     @container m-form-section (width < 30rem) {
         .m-form-fields {
             grid-template-columns: minmax(0, 1fr);
@@ -65,6 +89,7 @@
     :is(.m-dialog, .m-side-panel) {
         & .m-form {
             max-width: none;
+            container-type: normal;
         }
 
         & .m-form-section {
