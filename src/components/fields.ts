@@ -93,7 +93,9 @@ export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
                 'data-autosize': attrs.autosize ? '' : undefined,
                 oninput: (event: Event) => this.commit(attrs, (event.currentTarget as HTMLTextAreaElement).value, false),
             }),
-            attrs.maxlength == null ? null : m('span.m-input-count', `${(attrs.model.value as string | null)?.length ?? 0} / ${attrs.maxlength}`),
+            attrs.maxlength == null
+                ? null
+                : m('span.m-input-count', `${(attrs.model.value as string | null)?.length ?? 0} / ${attrs.maxlength}`),
         ])
         return this.field(attrs, error, control)
     }

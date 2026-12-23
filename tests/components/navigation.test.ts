@@ -3,6 +3,7 @@ import {describe, test, expect, beforeEach} from 'bun:test'
 import m, {signal} from '../../src/index'
 import {Breadcrumbs, visibleCrumbs} from '../../src/components/breadcrumbs'
 import {Pagination, pageRange} from '../../src/components/pagination'
+import {NavItem} from '../../src/components/shell'
 import {Stepper, stepStates} from '../../src/components/stepper'
 import domMock from '../helpers/dom_mock'
 
@@ -208,5 +209,30 @@ describe('Breadcrumbs', () => {
         expect(findAll(root, byTag('li')).map(text)).toEqual(['Home', 'Library', 'Books', 'Fiction', 'Novel'])
         expect($window.document.activeElement.nodeName).toBe('A')
         expect(text($window.document.activeElement)).toBe('Library')
+    })
+})
+
+describe('NavItem', () => {
+    test('a route path routes inside the app; a fragment and a URL are left to the browser', () => {
+        const routed: string[] = []
+        const Link = m.route.Link
+        ;(m.route as any).Link = {
+            view: ({attrs, children}: any) => {
+                routed.push(attrs.href)
+                return m('a', attrs, children)
+            },
+        }
+        try {
+            m.mount(root, {
+                view: () =>
+                    ['/orders', '#top', 'https://example.com'].map((href) =>
+                        m(NavItem, {active: href === '/orders', href}, href),
+                    ),
+            })
+        } finally {
+            ;(m.route as any).Link = Link
+        }
+        expect(routed).toEqual(['/orders'])
+        expect(findAll(root, byTag('a')).map((el) => el.getAttribute('aria-current'))).toEqual(['page', null, null])
     })
 })

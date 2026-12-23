@@ -2,6 +2,7 @@ import m, {MithrilComponent} from '../index'
 import {cx} from './core'
 import {CloseButton} from './elements'
 import {Icon} from './icon'
+import {isExternal} from './link'
 
 import type {Children, ComponentVnode as Vnode} from '../render/vnode'
 import type {Model} from './core'
@@ -338,8 +339,11 @@ export interface NavItemAttrs {
 export class NavItem extends MithrilComponent<NavItemAttrs> {
     view({attrs, children}: Vnode<NavItemAttrs>): Children {
         const unread = typeof attrs.badge === 'number' && attrs.badge > 0
+        // A route path routes inside the app; a fragment or a URL with a scheme is the browser's.
+        const routes = attrs.href != null && attrs.href.startsWith('/') && !isExternal(attrs.href)
+        const tag = routes ? m.route.Link : attrs.href == null ? 'button' : 'a'
         return m(
-            attrs.href ? 'a' : 'button',
+            tag as 'a',
             {
                 class: cx('m-nav-item', attrs.class),
                 role: 'listitem',
