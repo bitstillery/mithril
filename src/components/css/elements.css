@@ -934,6 +934,7 @@
     .m-toast {
         pointer-events: auto;
         animation: m-toast-in 220ms var(--m-ease);
+        overflow-wrap: anywhere;
 
         & .m-alert {
             background: color-mix(in oklch, var(--m-tone-soft) 55%, var(--m-surface-overlay));
