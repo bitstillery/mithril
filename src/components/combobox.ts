@@ -524,20 +524,25 @@ export interface FieldMultiSelectAttrs<T> extends FieldAttrs<T[]>, ComboboxShare
  * the last chip.
  */
 export class FieldMultiSelect<T> extends ComboboxBase<T, T[], FieldMultiSelectAttrs<T>> {
+    /** A form filled from a server can hold null for a list that was never set. */
+    private values(attrs: FieldMultiSelectAttrs<T>): T[] {
+        return (attrs.model.value as T[] | null | undefined) ?? []
+    }
+
     protected filter(): string {
         return this.query
     }
 
     protected selected(attrs: FieldMultiSelectAttrs<T>, value: T): boolean {
-        return attrs.model.value.includes(value)
+        return this.values(attrs).includes(value)
     }
 
     protected override blocked(attrs: FieldMultiSelectAttrs<T>, item: Item<T>): boolean {
-        return attrs.max != null && attrs.model.value.length >= attrs.max && !this.selected(attrs, item.value)
+        return attrs.max != null && this.values(attrs).length >= attrs.max && !this.selected(attrs, item.value)
     }
 
     protected choose(attrs: FieldMultiSelectAttrs<T>, item: Item<T>): void {
-        const values = attrs.model.value
+        const values = this.values(attrs)
         if (values.includes(item.value)) {
             this.commit(
                 attrs,
@@ -551,7 +556,7 @@ export class FieldMultiSelect<T> extends ComboboxBase<T, T[], FieldMultiSelectAt
 
     view({attrs}: Vnode<FieldMultiSelectAttrs<T>>): Children {
         const error = this.error(attrs)
-        const values = attrs.model.value
+        const values = this.values(attrs)
         const state = this.list(attrs)
         const removeLabel = attrs.removeLabel ?? ((label: string) => `Remove ${label}`)
         const chips = values.map((value, i) => {

@@ -83,7 +83,6 @@ export interface FieldTextareaAttrs extends FieldAttrs<string> {
 export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
     view({attrs}: Vnode<FieldTextareaAttrs>): Children {
         const error = this.error(attrs)
-        const length = attrs.model.value.length
         const control = m('div.m-input', {'data-multiline': ''}, [
             m('textarea.m-input-native', {
                 ...this.controlAttrs(attrs, error),
@@ -94,7 +93,7 @@ export class FieldTextarea extends FieldComponent<string, FieldTextareaAttrs> {
                 'data-autosize': attrs.autosize ? '' : undefined,
                 oninput: (event: Event) => this.commit(attrs, (event.currentTarget as HTMLTextAreaElement).value, false),
             }),
-            attrs.maxlength == null ? null : m('span.m-input-count', `${length} / ${attrs.maxlength}`),
+            attrs.maxlength == null ? null : m('span.m-input-count', `${(attrs.model.value as string | null)?.length ?? 0} / ${attrs.maxlength}`),
         ])
         return this.field(attrs, error, control)
     }
@@ -518,7 +517,8 @@ export class FieldTags extends FieldComponent<string[], FieldTagsAttrs> {
 
     view({attrs}: Vnode<FieldTagsAttrs>): Children {
         const error = this.error(attrs)
-        const tags = [...attrs.model.value]
+        // A form filled from a server can hold null for a list that was never set.
+        const tags = [...((attrs.model.value as string[] | null | undefined) ?? [])]
         const add = () => {
             const tag = this.draft.trim()
             this.draft = ''

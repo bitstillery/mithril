@@ -6,11 +6,13 @@ import {
     Button,
     Collapse,
     FieldCheckbox,
+    FieldMultiSelect,
     FieldNumber,
     FieldRadio,
     FieldSelect,
     FieldTags,
     FieldText,
+    FieldTextarea,
     Tabs,
     NavGroup,
     NavItem,
@@ -368,4 +370,25 @@ describe('Shell', () => {
         await settle()
         expect(find(root, byClass('m-nav-item'))).toBe(null)
     })
+})
+
+describe('a field whose model holds null', () => {
+    const holding = () => signal<any>(null)
+    const fields: Array<[string, () => any]> = [
+        ['FieldText', () => m(FieldText, {model: holding()})],
+        ['FieldTextarea', () => m(FieldTextarea, {model: holding()})],
+        ['FieldTextarea with a count', () => m(FieldTextarea, {maxlength: 10, model: holding()})],
+        ['FieldNumber', () => m(FieldNumber, {model: holding()})],
+        ['FieldCheckbox', () => m(FieldCheckbox, {model: holding()})],
+        ['FieldSelect', () => m(FieldSelect<string>, {model: holding(), options: ['a']})],
+        ['FieldRadio', () => m(FieldRadio<string>, {model: holding(), options: ['a']})],
+        ['FieldMultiSelect', () => m(FieldMultiSelect<string>, {model: holding(), options: ['a']})],
+        ['FieldTags', () => m(FieldTags, {model: holding()})],
+    ]
+    for (const [name, view] of fields) {
+        test(`${name} draws empty`, () => {
+            m.render(root, view())
+            expect(find(root, byClass('m-field'))).not.toBeNull()
+        })
+    }
 })
