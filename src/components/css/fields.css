@@ -124,6 +124,7 @@
 
             & .m-input-native {
                 min-width: 8ch;
+                min-height: calc(var(--m-control-height-md) - 12px);
                 padding-inline: var(--m-space-1);
             }
         }
