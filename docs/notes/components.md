@@ -54,6 +54,9 @@ adapter, and `state.$key` replaced it library-wide).
 - **A range is one `{from, to}` model**, so a filter or a query reads one value; either end may be
   open. A start after the end is the field's error, never swapped: which end is wrong is the
   person's to say. A date range limits each calendar to the other end.
+- **A form is one column of `FormSection` cards, never cards side by side**: cards of unequal length leave holes,
+  and the eye has to choose where to go on. The two columns are inside the section, where the fields line up;
+  they follow the section's own width, so the same form works on a page, in a dialog and in a side panel.
 - **`confirm()` returns a promise and mounts its own `Dialog`**, so no app keeps a mount point for
   it. A `danger` question starts on Cancel, so a reflexive Enter doesn't do the destructive thing.
 - **`Link` marks `aria-current="page"`** on its route and the routes below it; an `active` attr

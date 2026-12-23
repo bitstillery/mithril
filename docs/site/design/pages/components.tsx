@@ -6,6 +6,10 @@ import {
     Button,
     ButtonGroup,
     Card,
+    Form,
+    FormActions,
+    FormRow,
+    FormSection,
     Collapse,
     ContextMenu,
     Dialog,
@@ -671,6 +675,24 @@ function data(): Children {
                 title='Table'
             >
                 <Table<Account> columns={columns} rowKey={(a) => a.id} rows={sortedAccounts()} sort={sort} />
+            </Specimen>
+            <Specimen subtitle='Sections of aligned fields, and the bar that saves them.' title='Form'>
+                <Form>
+                    <FormSection subtitle='Shown on every invoice.' title='Address'>
+                        <FieldText label='Street' model={$s.$name} />
+                        <FieldText label='Email' model={$s.$email} />
+                        <FormRow>
+                            <FieldNumber label='Retries' model={$s.$quantity} />
+                            <FieldSwitch label='Autosave' model={$s.$autosave} />
+                        </FormRow>
+                    </FormSection>
+                    <FormActions>
+                        <Button>Cancel</Button>
+                        <Button tone='brand' type='submit' variant='solid'>
+                            Save
+                        </Button>
+                    </FormActions>
+                </Form>
             </Specimen>
             <Specimen title='Card'>
                 <Grid gap={4} min='16rem'>

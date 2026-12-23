@@ -37,6 +37,9 @@ export type {
     FieldTextareaAttrs,
 } from './fields'
 
+export {Form, FormActions, FormRow, FormSection} from './form'
+export type {FormActionsAttrs, FormAttrs, FormRowAttrs, FormSectionAttrs} from './form'
+
 export {
     Alert,
     Badge,

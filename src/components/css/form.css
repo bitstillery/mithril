@@ -1,0 +1,114 @@
+/*
+ * Forms. Each section is a size container, so its columns answer to the room the section gets: a page,
+ * a dialog or a narrow panel, not the window.
+ */
+@layer mithril.components {
+    .m-form {
+        --m-form-width: 60rem;
+
+        display: flex;
+        flex-direction: column;
+        gap: var(--m-space-4);
+        width: 100%;
+        max-width: var(--m-form-width);
+        min-width: 0;
+    }
+
+    .m-form-section {
+        container: m-form-section / inline-size;
+
+        /* A list that opens from a field runs past the card. */
+        overflow: visible;
+    }
+
+    .m-form-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--m-space-4) var(--m-space-5);
+        align-items: start;
+
+        & > :not(.m-field),
+        & > .m-field:has(textarea, .m-upload, .m-radio-card) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .m-form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+        gap: var(--m-space-4) var(--m-space-5);
+        align-items: start;
+        min-width: 0;
+    }
+
+    .m-form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: var(--m-space-2);
+        padding: var(--m-space-3) var(--m-space-5);
+        background: var(--m-surface-card);
+        border: 1px solid var(--m-border);
+        border-radius: var(--m-radius-lg);
+        box-shadow: var(--m-shadow-2);
+    }
+
+    @container m-form-section (width < 30rem) {
+        .m-form-fields {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    :is(.m-dialog, .m-side-panel) {
+        & .m-form {
+            max-width: none;
+        }
+
+        & .m-form-section {
+            background: none;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+
+            & > :is(.m-card-head, .m-card-body) {
+                padding-inline: 0;
+            }
+
+            & > .m-card-head {
+                padding-block-start: 0;
+            }
+
+            & > .m-card-body {
+                padding-block-end: 0;
+            }
+
+            & > .m-card-body:first-child {
+                padding-block-start: 0;
+            }
+
+            & + .m-form-section {
+                padding-block-start: var(--m-space-4);
+                border-block-start: 1px solid var(--m-border);
+            }
+        }
+
+        & .m-form-actions {
+            position: static;
+            padding: 0;
+            background: none;
+            border: 0;
+            box-shadow: none;
+        }
+
+        & .m-form-actions > * {
+            flex: 1;
+        }
+
+        & .m-form-actions > .m-tooltip-root > .m-button {
+            width: 100%;
+        }
+    }
+}

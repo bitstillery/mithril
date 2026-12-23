@@ -15,6 +15,8 @@ import {
     FieldTags,
     FieldText,
     FieldTextarea,
+    Form,
+    FormSection,
     Tabs,
     NavGroup,
     NavItem,
@@ -439,5 +441,29 @@ describe('FieldSegmented', () => {
         expect(group.getAttribute('data-block')).toBe('')
         const note = find(root, saying)
         expect(group.getAttribute('aria-describedby')).toBe(note.getAttribute('id'))
+    })
+})
+
+describe('Form', () => {
+    test('submitting runs onsubmit and never the browser, and a section names its fields', () => {
+        let submitted = 0
+        m.render(
+            root,
+            m(
+                Form,
+                {onsubmit: () => submitted++},
+                m(FormSection, {title: 'Address'}, m(FieldText, {label: 'Street', model: signal('')})),
+            ),
+        )
+
+        const form = find(root, byTag('form'))
+        const event = $window.document.createEvent('HTMLEvents')
+        event.initEvent('submit', true, true)
+        form.dispatchEvent(event)
+
+        expect(submitted).toBe(1)
+        expect(event.defaultPrevented).toBe(true)
+        expect(text(find(root, byClass('m-card-title')))).toBe('Address')
+        expect(find(root, byClass('m-form-fields')).childNodes.length).toBe(1)
     })
 })
