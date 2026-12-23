@@ -119,8 +119,15 @@ export type {
     TooltipAttrs,
 } from './popover'
 
-export {NavGroup, NavItem, Shell, ShellCollapseButton, ShellMenuButton} from './shell'
-export type {NavGroupAttrs, NavItemAttrs, ShellAttrs, ShellCollapseButtonAttrs, ShellMenuButtonAttrs} from './shell'
+export {NavGroup, NavItem, Shell, ShellCollapseButton, ShellMenuButton, SidePanel} from './shell'
+export type {
+    NavGroupAttrs,
+    NavItemAttrs,
+    ShellAttrs,
+    ShellCollapseButtonAttrs,
+    ShellMenuButtonAttrs,
+    SidePanelAttrs,
+} from './shell'
 
 export {Link, isCurrent, isExternal} from './link'
 export type {LinkAttrs} from './link'

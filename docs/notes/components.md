@@ -170,6 +170,8 @@ and a context panel right, for whatever main has selected. `NavGroup` and `NavIt
   render once.
 - **Open state and widths are models**: `navOpen`, `contextOpen`, `navWidth`/`contextWidth` (draggable
   edges). A closed context stays in the tree, `inert`, so it can slide out.
+- **`SidePanel` is that context panel on its own**, for a page that places one inside its content. The
+  host lays it out and slides it; `width` only gives it the drag handle.
 
 ## Data grid
 

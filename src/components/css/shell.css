@@ -49,7 +49,7 @@
     /* ── Panels ───────────────────────────────────────────────────────────────── */
 
     .m-shell-nav,
-    .m-shell-context {
+    .m-side-panel {
         position: relative;
         display: flex;
         flex-direction: column;
@@ -149,18 +149,32 @@
         background: var(--m-surface-card);
     }
 
-    .m-shell-context-head {
+    .m-side-panel-head {
         flex: none;
         display: flex;
         align-items: center;
-        justify-content: space-between;
         gap: var(--m-space-3);
-        min-height: var(--m-shell-header);
+        min-height: var(--m-shell-header, 56px);
         padding: 0 var(--m-space-3) 0 var(--m-space-5);
         border-bottom: 1px solid var(--m-border);
     }
 
-    .m-shell-context-title {
+    .m-side-panel-icon {
+        display: inline-grid;
+        flex: none;
+        color: var(--m-ink-muted);
+    }
+
+    .m-side-panel-actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--m-space-1);
+    }
+
+    .m-side-panel-title {
+        flex: 1;
+        min-width: 0;
         margin: 0;
         font-size: var(--m-font-size-lg);
         font-weight: var(--m-font-weight-semibold);
@@ -170,7 +184,7 @@
         white-space: nowrap;
     }
 
-    .m-shell-context-foot {
+    .m-side-panel-foot {
         flex: none;
         display: flex;
         flex-wrap: wrap;

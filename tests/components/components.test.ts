@@ -19,6 +19,7 @@ import {
     NavItem,
     Shell,
     ShellMenuButton,
+    SidePanel,
     dismissToast,
     normalizeOptions,
     toast,
@@ -354,6 +355,17 @@ describe('Shell', () => {
         escape.key = 'Escape'
         find(root, byClass('m-shell')).dispatchEvent(escape)
         expect(contextOpen.value).toBe(false)
+    })
+
+    test('a side panel on its own closes through its host and is inert while closed', async () => {
+        const open = signal(true)
+        m.mount(root, {
+            view: () => m(SidePanel, {onclose: () => (open.value = false), open: open.value, title: 'Title'}, 'details'),
+        })
+        fire(find(root, byClass('m-close')), 'click')
+        await settle()
+        expect(open.value).toBe(false)
+        expect(find(root, byClass('m-side-panel')).getAttribute('inert')).toBe('')
     })
 
     test('the scrim closes the drawers', () => {

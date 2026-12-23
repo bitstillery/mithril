@@ -137,26 +137,17 @@ export class Shell extends MithrilComponent<ShellAttrs> {
                 attrs.context == null
                     ? null
                     : m(
-                          'aside.m-shell-context',
+                          SidePanel,
                           {
-                              'aria-label': attrs.contextLabel ?? 'Details',
-                              // Closed, it is still in the tree so it can slide out, but not reachable.
-                              inert: !contextOpen,
+                              class: 'm-shell-context',
+                              footer: attrs.contextFooter,
+                              label: attrs.contextLabel,
+                              onclose: attrs.contextOpen ? closeContext : undefined,
+                              open: contextOpen,
+                              title: attrs.contextTitle,
+                              width: attrs.contextWidth,
                           },
-                          attrs.contextWidth
-                              ? m(ResizeHandle, {
-                                    model: attrs.contextWidth,
-                                    edge: 'start',
-                                    ...CONTEXT_WIDTH,
-                                    label: 'Resize details',
-                                })
-                              : null,
-                          m('header.m-shell-context-head', [
-                              m('h2.m-shell-context-title', attrs.contextTitle),
-                              attrs.contextOpen ? m(CloseButton, {onclick: closeContext, label: 'Close details'}) : null,
-                          ]),
-                          m('div.m-shell-scroll', {'data-padded': ''}, attrs.context),
-                          attrs.contextFooter == null ? null : m('footer.m-shell-context-foot', attrs.contextFooter),
+                          attrs.context,
                       ),
             ]),
             // Behind a drawer; which drawers have one is the stylesheet's call, per layout.
@@ -172,6 +163,59 @@ export class Shell extends MithrilComponent<ShellAttrs> {
 
     private wide(): boolean {
         return (this.root?.clientWidth ?? Infinity) >= 1100
+    }
+}
+
+export interface SidePanelAttrs {
+    /** In the head, before the close button. */
+    actions?: Children
+    class?: string | undefined
+    /** Drop the body padding, for content that brings its own. */
+    flush?: boolean | undefined
+    /** Under the content, outside its scroll: Save and Cancel for a form in it. */
+    footer?: Children
+    icon?: string | undefined
+    /** The panel's accessible name. */
+    label?: string | undefined
+    /** Draws the close button. */
+    onclose?: (() => void) | undefined
+    onkeydown?: ((event: KeyboardEvent) => void) | undefined
+    /** Default true. A closed panel stays in the tree, `inert`, so its host can slide it out. */
+    open?: boolean | undefined
+    title?: Children
+    /** Its width in px, dragged by its inner edge; the host lays it out by `--m-side-panel-width`. */
+    width?: Model<number> | undefined
+}
+
+/**
+ * The panel a `Shell` shows its `context` in, for a page that places one itself: beside a list, say,
+ * inside a tab. It draws the head, the scrolling body and the foot; where it sits, how wide it is and
+ * how it opens are its host's.
+ */
+export class SidePanel extends MithrilComponent<SidePanelAttrs> {
+    view({attrs, children}: Vnode<SidePanelAttrs>): Children {
+        const open = attrs.open ?? true
+        return m(
+            'aside.m-side-panel',
+            {
+                class: attrs.class,
+                'aria-label': attrs.label ?? 'Details',
+                inert: !open,
+                onkeydown: attrs.onkeydown,
+                style: attrs.width ? `--m-side-panel-width: ${attrs.width.value}px` : undefined,
+                // A click anywhere in the panel puts the focus in reach of its keys.
+                tabindex: attrs.onkeydown ? -1 : undefined,
+            },
+            attrs.width ? m(ResizeHandle, {model: attrs.width, edge: 'start', ...CONTEXT_WIDTH, label: 'Resize details'}) : null,
+            m('header.m-side-panel-head', [
+                attrs.icon ? m('span.m-side-panel-icon', m(Icon, {name: attrs.icon})) : null,
+                m('h2.m-side-panel-title', attrs.title),
+                attrs.actions == null ? null : m('div.m-side-panel-actions', attrs.actions),
+                attrs.onclose ? m(CloseButton, {onclick: attrs.onclose, label: 'Close details'}) : null,
+            ]),
+            m('div.m-shell-scroll.m-side-panel-body', {'data-padded': attrs.flush ? undefined : ''}, children),
+            attrs.footer == null ? null : m('footer.m-side-panel-foot', attrs.footer),
+        )
     }
 }
 
